@@ -20,7 +20,7 @@ description: Run a security and code-quality threat assessment on a repo. Use wh
 5. If a real credential is found, tell the user to rotate it: deleting it from the code leaves it in git history.
 6. Offer to fix what can be fixed in code (move secrets to env vars, parameterize SQL, add .env to .gitignore, add SECURITY.md). Don't change anything until they say yes.
 
-## What the agents check
+## What the scanners check
 - Security: hardcoded keys and tokens, committed .env/key/credential files, vulnerable packages (OSV.dev), eval and shell injection, SQL built from strings, TLS verification disabled, open CORS, hardcoded JWT secrets.
 - Structure: no tests, no CI, very large files, duplicate files, code dumped in the root.
 - Slop: placeholder code ("// ... rest of code", "TODO: implement"), pasted chatbot text, placeholder values, backup/copy files, debug prints, TODO piles.
