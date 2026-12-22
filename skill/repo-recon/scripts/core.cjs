@@ -1,4 +1,4 @@
-// santa.ai core: 12 agents assess a repo for security risk and AI slop.
+// Repo Recon core: 12 agents assess a repo for security risk and AI slop.
 // Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
 (function (root) {
   const GH = 'https://api.github.com';
@@ -21,7 +21,7 @@
     { id: 'slop', unit: 'Structure', name: 'Slop Detector', job: 'Placeholder code, pasted chatbot text, debug leftovers' },
     { id: 'hygiene', unit: 'Structure', name: 'Hygiene', job: 'README, LICENSE, SECURITY.md, .gitignore, lockfiles' },
     { id: 'history', unit: 'Structure', name: 'History', job: 'Commits that "removed" a secret that may still be in history' },
-    { id: 'verdict', unit: 'Command', name: 'Verdict', job: 'Scores the findings and makes the call: naughty or nice' },
+    { id: 'verdict', unit: 'Command', name: 'Verdict', job: 'Scores the findings and makes the call' },
   ];
 
   const SECRET_RULES = [
@@ -254,11 +254,11 @@
     for (const f of findings) { counts[f.sev]++; if (by[unitOf[f.agent]] !== undefined) by[unitOf[f.agent]]++; }
     let score = 100 - (Math.min(counts.high * WEIGHT.high, 72) + Math.min(counts.medium * WEIGHT.medium, 36) + Math.min(counts.low * WEIGHT.low, 16));
     score = Math.max(0, Math.round(score));
-    const verdict = counts.high ? 'NAUGHTY' : score >= 80 ? 'NICE' : score >= 55 ? 'ON NOTICE' : 'NAUGHTY';
+    const verdict = counts.high ? 'AT RISK' : score >= 80 ? 'CLEARED' : score >= 55 ? 'REVIEW' : 'AT RISK';
     const line = {
-      NICE: 'Cleared. No high-risk findings.',
-      'ON NOTICE': 'No critical exposure, but fixable issues. Address them before the next release.',
-      NAUGHTY: counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
+      CLEARED: 'No high-risk findings. Clear to ship.',
+      REVIEW: 'No critical exposure, but fixable issues. Address them before the next release.',
+      'AT RISK': counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
     }[verdict];
     done('verdict', `${verdict} · ${score}/100`);
     const result = { label: src.label, branch, filesTotal: blobs.length, filesRead: files.length, findings, counts, byUnit: by, score, verdict, line, ms: Date.now() - t0 };
@@ -267,5 +267,5 @@
   }
 
   const api = { AGENTS, scan, parseRepo, mask, githubSource, READ_EXT, SKIP_DIR, SKIP_EXT };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SantaAI = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RepoRecon = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

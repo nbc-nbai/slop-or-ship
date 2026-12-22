@@ -1,17 +1,17 @@
 ---
-name: santa-ai
-description: Run a security and code-quality threat assessment on a repo ("is this repo naughty or nice?"). Use when the user asks to check a repo or folder for leaked secrets, vulnerable dependencies, injection risks, insecure config, AI slop, placeholder code or missing tests, or says "run santa.ai".
+name: repo-recon
+description: Run a security and code-quality threat assessment on a repo. Use when the user asks to check a repo or folder for leaked secrets, vulnerable dependencies, injection risks, insecure config, AI slop, placeholder code or missing tests, or says "run repo recon".
 ---
 
-# santa.ai: repo threat assessment
+# Repo Recon: repo threat assessment
 
-12 agents check a repo and return a verdict: NICE, ON NOTICE or NAUGHTY.
+12 agents check a repo and return a verdict: CLEARED, REVIEW or AT RISK.
 
 ## Run it
 1. Work out the target: a local folder (default: the current repo) or a public GitHub repo as `owner/repo`.
 2. Run, with Node 18 or newer:
-   `node <this skill's folder>/scripts/santa.mjs <target> --json`
-   Local folders are read on this machine; only package names and versions are sent to OSV.dev. Exit code 1 means NAUGHTY.
+   `node <this skill's folder>/scripts/recon.mjs <target> --json`
+   Local folders are read on this machine; only package names and versions are sent to OSV.dev. Exit code 1 means AT RISK.
 3. Read the JSON and report to the user:
    - The verdict, score and counts in one line.
    - High findings first, each with file:line and a one-line fix.

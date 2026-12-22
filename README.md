@@ -1,11 +1,11 @@
-# santa.ai
+# Repo Recon
 
-Is your repo naughty or nice? 12 agents check a public GitHub repo for leaked keys, committed .env files, vulnerable packages (OSV.dev), injection patterns, insecure config and repo hygiene. Santa makes the call.
+A threat assessment for your code. 12 agents check a repo for security holes and AI slop: leaked keys, committed .env files, vulnerable packages (OSV.dev), injection risks, insecure config, placeholder code, pasted chatbot text, missing tests. Verdict: CLEARED, REVIEW or AT RISK.
 
-One static HTML file. Runs in the browser: the repo is read through GitHub's public API, nothing goes to a server.
+- **Web** (`index.html`): paste a public GitHub repo. Runs in the browser; nothing goes to a server.
+- **Claude skill** (`repo-recon-skill.zip`): scan any local folder, private repos included.
+- **CLI / CI**: `node skill/repo-recon/scripts/recon.mjs ./my-repo [--json]`. Exits 1 when AT RISK.
 
-- `core.js`: the 12 agents (also runs in Node 18+)
-- `ui.html`: the page; `index.html` is ui.html with core.js inlined
-
-Deploy: any static host (Netlify: publish directory `.`).
-Limits: public repos, up to 200 files, 60 GitHub API requests an hour per visitor (each scan uses 3). Pattern-based: findings mean "go look", not proof.
+Source: `core.js` (the agents), `ui.html` (the page), `cli.mjs` (the CLI). `index.html` is ui.html with core.js inlined.
+Deploy: any static host (Netlify publish directory `.`).
+Pattern-based: a finding means "go look", not proof.
