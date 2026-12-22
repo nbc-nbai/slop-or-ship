@@ -435,7 +435,7 @@ async function run(repo){
       if(ev.type==='finding')blip(ev.finding.sev);
       const el=$('#a-'+ev.agent);if(!el)return;
       if(ev.type==='start')el.className='ag run';
-      if(ev.type==='done'){el.className='ag '+(ev.count?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
+      if(ev.type==='done'){el.className='ag '+(ev.count||(ev.agent==='verdict'&&!/^NICE/.test(ev.note||''))?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
     }});
     show(res);$('#rlabel').textContent=res.verdict;
   }catch(e){
