@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slop or Ship: repo threat assessment</title>
+<meta name="description" content="Slop or ship? 12 scanners check any public GitHub repo for security holes and AI slop in seconds. Free, runs in your browser. Download the Claude skill to scan private code.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e161c;--panel:#17222a;--panel-2:#1d2b35;--line:#2b3b46;--text:#ecebe5;--muted:#8d9ba5;--orange:#e2692c;--brand:#b8430f;--green:#4fb36d;--red:#e2553f;--amber:#e0a43a;--slop:#7a7a33;--mono:'JetBrains Mono',monospace;--disp:'Bebas Neue',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'DM Sans',sans-serif;overflow-x:clip;
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 70% 0%,transparent 0,var(--bg) 70%);pointer-events:none;z-index:-1}
+a{color:var(--orange)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 12px var(--mono);letter-spacing:.08em;padding:10px 22px;background:var(--brand);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 22px 64px}
+</style>
+</head>
+<body>
+<div class="bar"><span>SLOP OR SHIP // REPO THREAT ASSESSMENT</span><span>NO BRAINER AI</span></div>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:32px;align-items:center;padding:40px 0 24px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+h1{font:400 clamp(64px,9.5vw,124px)/.88 var(--disp);margin:0 0 14px;letter-spacing:.01em}
+h1 em{font-style:normal;color:var(--orange)}
+.lede{font-size:19px;color:#c9cfd2;max-width:560px;margin:0 0 24px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:220px;font:16px var(--mono);padding:15px 16px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:2px}
+input:focus{outline:2px solid var(--orange);outline-offset:1px}
+button,.btn{font:24px var(--disp);letter-spacing:.06em;padding:11px 26px;background:var(--orange);color:#111;border:0;border-radius:2px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wait}
+.ex{font:13px var(--mono);color:var(--muted);margin-top:12px}.ex button{font:13px var(--mono);background:none;color:var(--text);padding:0;text-decoration:underline;letter-spacing:0}
+.err{color:var(--red);font-weight:500;margin-top:12px;min-height:1em}
+/* ship scene */
+.scene{position:relative;border:1px solid var(--line);background:linear-gradient(#101a21,#13212b 62%);border-radius:2px;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.scene .tag{position:absolute;left:14px;top:12px;font:600 12px var(--mono);letter-spacing:.1em;color:var(--muted)}
+.scene .gauge{position:absolute;right:14px;top:12px;font:600 12px var(--mono);letter-spacing:.1em;color:var(--muted)}
+#ship{transform-box:view-box;transform-origin:200px 175px;transition:transform 1.2s cubic-bezier(.3,.7,.4,1)}
+#ship.SHIP{transform:translate(18px,-4px)}
+#ship.DRY{transform:translateY(16px) rotate(-5deg)}
+#ship.SLOP{transform:translate(-10px,150px) rotate(14deg);transition:transform 3.2s cubic-bezier(.55,0,.8,.4) .9s}
+.bob{animation:bob 4s ease-in-out infinite;transform-box:view-box;transform-origin:200px 175px}
+@keyframes bob{50%{transform:translateY(3px) rotate(.6deg)}}
+.box{transition:fill .25s,stroke .25s}
+.box.run{fill:var(--orange)}.box.ok{fill:#3f6d50}.box.hit{fill:#9e3a2c}
+#slopfill{transition:y .5s,height .5s}
+.drip{opacity:0;transition:opacity .4s}
+#ship.SLOP .drip{opacity:1;animation:drip 1.1s ease-in infinite}
+@keyframes drip{from{transform:translateY(-4px)}to{transform:translateY(10px)}}
+.wave{animation:wave 6s linear infinite}
+@keyframes wave{to{transform:translateX(-80px)}}
+.bub{opacity:0}
+.sunk .bub{animation:bub 2.4s ease-out infinite}
+@keyframes bub{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-60px)}}
+</style>
+<div class="wrap">
+<section class="hero">
+  <div>
+    <h1>Slop<br>or <em>ship?</em></h1>
+    <p class="lede">A threat assessment for your code. 12 scanners check a public GitHub repo for security holes and AI slop: leaked keys, vulnerable packages, injection risks, placeholder code and missing tests.</p>
+    <form id="f"><input id="q" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="Public GitHub repo"><button id="go" type="submit">Inspect</button></form>
+    <div class="ex">Try an intentionally vulnerable training app: <button data-r="OWASP/NodeGoat">OWASP/NodeGoat</button> · <button data-r="juice-shop/juice-shop">juice-shop</button> · <button data-r="digininja/DVWA">DVWA</button></div>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+  <div class="scene" id="scene" aria-hidden="true">
+    <div class="tag" id="stag">IN PORT · AWAITING INSPECTION</div><div class="gauge" id="gauge">HULL 0%</div>
+    <svg viewBox="0 0 400 260">
+      <defs>
+        <clipPath id="hullclip"><path d="M40 150 L360 150 L338 202 L66 202 Z"/></clipPath>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3442"/><stop offset="1" stop-color="#0c1820"/></linearGradient>
+      </defs>
+      <rect x="0" y="190" width="400" height="70" fill="url(#sea)"/>
+      <g class="bob"><g id="ship">
+        <!-- containers: one per scanner, 4 columns x 3 rows -->
+        <g id="boxes"></g>
+        <!-- bridge -->
+        <rect x="296" y="92" width="44" height="58" fill="#e8e6df"/><rect x="300" y="100" width="36" height="8" fill="#17222a"/><rect x="312" y="78" width="10" height="14" fill="#e8e6df"/>
+        <!-- hull -->
+        <path d="M40 150 L360 150 L338 202 L66 202 Z" fill="#17222a" stroke="#3d5566" stroke-width="1.5"/>
+        <g clip-path="url(#hullclip)"><rect id="slopfill" x="30" y="202" width="340" height="0" fill="var(--slop)" opacity=".92"/></g>
+        <rect x="40" y="150" width="320" height="4" fill="var(--brand)"/>
+        <text x="80" y="168" font-family="Bebas Neue, sans-serif" font-size="14" fill="#8d9ba5" letter-spacing="1.5">NO BRAINER</text>
+        <!-- overflow drips -->
+        <g fill="var(--slop)"><path class="drip" d="M58 150 q4 10 0 22 q-4-12 0-22z"/><path class="drip" d="M120 150 q3 8 0 16 q-3-8 0-16z" style="animation-delay:.3s"/><path class="drip" d="M210 150 q4 12 0 26 q-4-14 0-26z" style="animation-delay:.6s"/><path class="drip" d="M352 150 q3 9 0 18 q-3-9 0-18z" style="animation-delay:.15s"/></g>
+      </g></g>
+      <g fill="#9cc3d6"><circle class="bub" cx="190" cy="230" r="3"/><circle class="bub" cx="215" cy="240" r="2" style="animation-delay:.6s"/><circle class="bub" cx="170" cy="245" r="2.5" style="animation-delay:1.2s"/></g>
+      <path class="wave" d="M0 194 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V260 H0z" fill="#16303d" opacity=".82"/>
+    </svg>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.col{display:grid;gap:24px;align-content:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px}
+.ph{display:flex;justify-content:space-between;font:600 12px var(--mono);letter-spacing:.08em;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line)}
+.feed{height:250px;overflow:hidden;padding:10px 16px;font:12px/1.7 var(--mono);color:#7f8f99;display:flex;flex-direction:column;justify-content:flex-end}
+.feed>*{flex-shrink:0}.feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .rd::before{content:"READ  ";color:#4d6170}
+.feed .hit{color:var(--text);white-space:normal}
+.feed .hit b{font-weight:600}.feed .hit.high b{color:var(--red)}.feed .hit.medium b{color:var(--amber)}.feed .hit.low b{color:#9fbcd0}
+.feed code{display:block;background:#0a1015;border-left:2px solid var(--orange);padding:2px 8px;margin:2px 0 4px;color:#d9dfe2;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.unit{font:600 11px var(--mono);letter-spacing:.12em;color:var(--orange);padding:12px 16px 4px}
+.ag{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:start;padding:7px 16px}
+.led{width:10px;height:10px;border-radius:2px;background:#33444f;margin-top:6px}
+.ag.run .led{background:var(--orange);box-shadow:0 0 10px var(--orange)}
+.ag.ok .led{background:var(--green)}.ag.hit .led{background:var(--red)}
+.ag b{font-weight:700}.ag .j{font-size:13px;color:var(--muted)}.ag .n{font:12px var(--mono);color:#b6c0c6}
+.ag .c{font:600 13px var(--mono);text-align:right;min-width:24px}
+.as{padding:20px}
+.v{font:400 96px/.88 var(--disp);letter-spacing:.02em;color:var(--muted)}
+.v.SHIP{color:var(--green)}.v.SLOP{color:var(--red)}.v.DRY{color:var(--amber)}
+.vm{font:13px var(--mono);color:var(--muted);margin-top:8px}.vl{font-size:18px;margin:12px 0 16px}
+.meter{height:10px;background:#0f181e;border:1px solid var(--line)}.meter i{display:block;height:100%;width:0;background:var(--orange);transition:width .8s}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.split div{background:var(--panel-2);padding:10px 12px;font:12px var(--mono);color:var(--muted)}.split strong{display:block;font:400 34px/1 var(--disp);color:var(--text)}
+.fi{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sv{font:600 11px var(--mono);text-align:center;padding:3px 0;height:fit-content;border-radius:2px}
+.sv.high{background:var(--red);color:#fff}.sv.medium{background:var(--amber);color:#111}.sv.low{background:#33444f;color:#cfd6da}
+.fi .t{font-weight:500}.fi .p{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.fi code{display:block;font:12px var(--mono);background:#0a1015;color:#cfd6da;padding:4px 8px;margin-top:4px;overflow-x:auto;white-space:pre}
+.idle{color:var(--muted)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.acts button,.acts .btn{font-size:18px;padding:8px 16px}.acts .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+</style>
+<section class="grid">
+  <div class="col">
+    <div class="panel"><div class="ph"><span>LIVE FEED</span><span id="clock">00.0s</span></div><div class="feed" id="feed"><div>Waiting for a repo.</div></div></div>
+    <div class="panel"><div class="ph"><span>12 SCANNERS · ONE CONTAINER EACH</span><span id="fcount"></span></div><div id="agents"></div></div>
+  </div>
+  <div class="panel"><div class="ph"><span>INSPECTION REPORT</span><span id="vmeta"></span></div><div class="as" id="as"><p class="idle">Enter a public repo. The report fills in as each scanner finishes.</p></div></div>
+</section>
+
+<style>
+.private{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+@media(max-width:900px){.private{grid-template-columns:1fr}}
+h2{font:400 44px/1 var(--disp);margin:0 0 10px;letter-spacing:.02em}
+.private p{color:#c9cfd2;margin:0 0 16px}
+pre{background:#0a1015;border:1px solid var(--line);padding:16px;overflow-x:auto;font:13px/1.6 var(--mono);color:#cfd6da;margin:0}
+pre .k{color:var(--orange)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:44px;font-size:14px;color:#b9c1c6}
+@media(max-width:760px){.notes{grid-template-columns:1fr}}
+.notes h3{font:400 24px var(--disp);color:var(--text);margin:0 0 6px;letter-spacing:.03em}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+<section class="private">
+  <div>
+    <h2>Private code? Run it locally.</h2>
+    <p>Download the Claude skill: your agent runs the same 12 scanners on any folder on your machine, private repos included, then reviews the findings with you and offers fixes. Your code never leaves your computer; only package names go to OSV.dev for the vulnerability lookup.</p>
+    <a class="btn" href="slop-or-ship-skill.zip" download>Download the skill</a>
+  </div>
+  <div>
+<pre><span class="k"># ask your agent</span>
+"Slop or ship this repo"
+
+<span class="k"># or run it yourself (Node 18+)</span>
+node slop-or-ship/scripts/slop-or-ship.mjs ./my-repo
+node slop-or-ship/scripts/slop-or-ship.mjs owner/repo --json
+
+<span class="k"># in CI: exits 1 when the verdict is SLOP</span></pre>
+  </div>
+</section>
+
+<section class="notes">
+  <div><h3>What it checks</h3>Hardcoded keys and tokens, committed .env and key files, vulnerable packages (OSV.dev), eval and shell injection, SQL built from strings, TLS disabled, open CORS. Then the slop: placeholder code, pasted chatbot text, no tests, 2,000-line files, backup files, debug prints.</div>
+  <div><h3>What it isn't</h3>A full security audit, or an AI reading your code. The 12 scanners are pattern rules over up to 250 files, so expect some false positives. A finding means "go look", not proof. If a real key turns up, rotate it: deleting the file leaves it in git history.</div>
+  <div><h3>How it works</h3>One HTML file, no server. Your browser reads the repo through GitHub's public API, checks packages against OSV.dev and scores everything locally. Each scan uses 3 GitHub requests; GitHub allows 60 an hour without sign-in.</div>
+</section>
+<footer><span>Built by No Brainer AI · <a href="https://the-no-brainer.com">the-no-brainer.com</a> · <a href="https://github.com/nbc-nbai/slop-or-ship">source on GitHub</a></span><span>Public repos on the web · private repos with the skill</span></footer>
+</div>
+
+<script>// Slop or Ship core: 12 rule-based scanners assess a repo for security risk and AI slop.
+// Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
+(function (root) {
+  const GH = 'https://api.github.com';
+  const RAW = 'https://raw.githubusercontent.com';
+  const SKIP_DIR = /(^|\/)(node_modules|vendor|dist|build|out|\.next|\.nuxt|\.git|coverage|__pycache__|\.venv|venv|env|site-packages|target|bin|obj)\//;
+  const SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|svg|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|eot|pdf|zip|gz|tar|lock|map|min\.js|min\.css|wasm|onnx|bin|exe|dll|so|dylib|psd|heic|pyc|class|jar)$/i;
+  const READ_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|sh|bash|yml|yaml|json|toml|ini|cfg|conf|env|tf|html|vue|svelte|sql|properties|xml|txt|md|pem|key)$|(^|\/)(\.env[^/]*|Dockerfile|\.npmrc|\.gitignore|requirements[^/]*\.txt)$/i;
+  const CODE = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|vue|svelte)$/i;
+  const MAX_FILES = 250, MAX_SIZE = 400000;
+
+  const AGENTS = [
+    { id: 'intake', unit: 'Recon', name: 'Intake', job: 'Pulls the repo and maps its file tree' },
+    { id: 'triage', unit: 'Recon', name: 'Triage', job: 'Selects files worth reading, skips vendor and binaries' },
+    { id: 'secrets', unit: 'Security', name: 'Secret Sniffer', job: 'API keys, tokens and private keys in code' },
+    { id: 'envleak', unit: 'Security', name: 'Exposure', job: '.env, key and credential files committed' },
+    { id: 'deps', unit: 'Security', name: 'Supply Chain', job: 'Packages checked against the OSV vulnerability database' },
+    { id: 'inject', unit: 'Security', name: 'Injection', job: 'eval, shell commands and SQL built from strings' },
+    { id: 'config', unit: 'Security', name: 'Config', job: 'TLS checks disabled, DEBUG on, CORS open' },
+    { id: 'structure', unit: 'Structure', name: 'Structure', job: 'Tests, CI, file size, duplication, layout' },
+    { id: 'slop', unit: 'Structure', name: 'Slop Detector', job: 'Placeholder code, pasted chatbot text, debug leftovers' },
+    { id: 'hygiene', unit: 'Structure', name: 'Hygiene', job: 'README, LICENSE, SECURITY.md, .gitignore, lockfiles' },
+    { id: 'history', unit: 'Structure', name: 'History', job: 'Commits that "removed" a secret that may still be in history' },
+    { id: 'verdict', unit: 'Command', name: 'Verdict', job: 'Scores the findings and makes the call' },
+  ];
+
+  const SECRET_RULES = [
+    ['AWS access key', /AKIA[0-9A-Z]{16}/g, 'high'],
+    ['GitHub token', /gh[pousr]_[A-Za-z0-9]{36,}/g, 'high'],
+    ['Stripe live key', /sk_live_[0-9a-zA-Z]{20,}/g, 'high'],
+    ['Anthropic API key', /sk-ant-[A-Za-z0-9_\-]{20,}/g, 'high'],
+    ['OpenAI API key', /sk-(?:proj-)?[A-Za-z0-9_\-]{32,}/g, 'high'],
+    ['Slack token', /xox[baprs]-[0-9A-Za-z-]{10,}/g, 'high'],
+    ['Google API key', /AIza[0-9A-Za-z_\-]{35}/g, 'medium'],
+    ['Private key', /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g, 'high'],
+    ['Hardcoded secret', /(?:api[_-]?key|secret|passw(?:or)?d|auth[_-]?token|access[_-]?token)["']?\s*[:=]\s*["']([^"'\s]{12,})["']/gi, 'medium'],
+  ];
+  const PLACEHOLDER = /(your|example|xxx|changeme|placeholder|dummy|test|sample|<|\$\{|process\.env|os\.environ|getenv|redacted|\*\*\*)/i;
+
+  const INJECT_RULES = [
+    ['eval() call', /\beval\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx|py|php|rb)$/i],
+    ['new Function()', /new Function\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx)$/i],
+    ['Shell command built from a template string', /(?<![\w.])(?:exec|execSync|spawnSync)\s*\(\s*`[^`]*\$\{/g, 'high', /\.(js|mjs|cjs|ts)$/i, /child_process|from ["']execa|shelljs/],
+    ['subprocess with shell=True', /subprocess\.\w+\([^)]*shell\s*=\s*True/g, 'high', /\.py$/i],
+    ['os.system()', /\bos\.system\s*\(/g, 'medium', /\.py$/i],
+    ['exec()', /(^|[^.\w])exec\s*\(/g, 'medium', /\.py$/i],
+    ['pickle.load on untrusted data', /pickle\.loads?\s*\(/g, 'medium', /\.py$/i],
+    ['yaml.load without SafeLoader', /yaml\.load\s*\((?![^)]*Loader)/g, 'medium', /\.py$/i],
+    ['SQL built by string concatenation', /["'`]\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^"'`]*["'`]\s*\+\s*\w/gi, 'high', /\.(js|ts|py|php|java|rb|go|cs)$/i],
+    ['SQL built with an f-string', /f["'](?:SELECT|INSERT|UPDATE|DELETE)\b[^"']*\{/gi, 'high', /\.py$/i],
+    ['SQL built with a template literal', /`\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{/gi, 'medium', /\.(js|mjs|ts)$/i],
+    ['SQL built from request input', /(?:query|execute)\s*\([^)]*(?:req\.(?:body|query|params)|\$_(?:GET|POST|REQUEST))/gi, 'high', /\.(js|ts|php)$/i],
+    ['innerHTML assignment (XSS risk)', /\.innerHTML\s*\+?=/g, 'low', /\.(js|mjs|jsx|ts|tsx|html)$/i],
+    ['dangerouslySetInnerHTML', /dangerouslySetInnerHTML/g, 'low', /\.(jsx|tsx|js)$/i],
+  ];
+  const CONFIG_RULES = [
+    ['TLS verification disabled', /verify\s*=\s*False/g, 'high'],
+    ['TLS verification disabled', /rejectUnauthorized\s*:\s*false/g, 'high'],
+    ['TLS verification disabled', /NODE_TLS_REJECT_UNAUTHORIZED["']?\s*[=:]\s*["']?0/g, 'high'],
+    ['DEBUG left on', /\bDEBUG\s*=\s*True\b/g, 'medium'],
+    ['CORS open to any origin', /Access-Control-Allow-Origin["']?\s*[:,]\s*["']\*["']/g, 'medium'],
+    ['CORS open to any origin', /origin\s*:\s*["']\*["']/g, 'low'],
+    ['Hardcoded JWT secret', /jwt\.sign\([^)]*,\s*["'][^"']{4,}["']/g, 'high'],
+  ];
+  const SLOP_RULES = [
+    ['Chatbot text pasted into code', /As an AI language model|Certainly! Here(?:'s| is)|I hope this helps|Here's the (?:updated|complete|full) code/gi, 'medium'],
+    ['Placeholder left where code should be', /(?:\/\/|#)\s*\.\.\.\s*(?:rest|existing|remaining|other)\b|(?:\/\/|#)\s*(?:TODO|FIXME):?\s*implement|throw new Error\(\s*["']Not implemented|raise NotImplementedError/gi, 'medium'],
+    ['Placeholder value shipped', /your[-_ ]?api[-_ ]?key[-_ ]?here|YOUR_API_KEY_HERE|lorem ipsum|INSERT_.*_HERE/gi, 'low'],
+  ];
+  const WEIGHT = { high: 18, medium: 6, low: 2 };
+
+  function parseRepo(input) {
+    const s = String(input || '').trim().replace(/\.git$/, '').replace(/\/+$/, '').replace(/\/tree\/.*$/, '');
+    const m = s.match(/(?:github\.com[/:])?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+    if (!m) throw new Error('Enter a public repo as owner/repo or https://github.com/owner/repo');
+    return { owner: m[1], repo: m[2] };
+  }
+  const mask = (v) => (v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-2));
+  const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
+  const snip = (text, line, hide) => { let l = (text.split('\n')[line - 1] || '').trim(); if (hide) l = l.split(hide).join(mask(hide)); return l.length > 140 ? l.slice(0, 137) + '…' : l; };
+  const isExample = (p) => /(example|sample|template|fixture|mock|tests?\/|spec|docs?\/|\.md$)/i.test(p);
+  const isTest = (p) => /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]*\.py$/i.test(p);
+
+  async function pool(items, n, fn) {
+    const out = new Array(items.length); let i = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = null; } }
+    }));
+    return out;
+  }
+
+  // GitHub source: returns {label, branch, paths, pick(list)->files, commits(), fileUrl}
+  function githubSource(input, fetchFn) {
+    const { owner, repo } = parseRepo(input);
+    const getJSON = async (url) => {
+      const r = await fetchFn(url, { headers: { Accept: 'application/vnd.github+json' } });
+      if (r.status === 403 || r.status === 429) throw new Error('GitHub rate limit reached (60 requests an hour without sign-in). Try again later, or run the downloadable skill locally.');
+      if (r.status === 404) throw new Error('Repo not found or private. The web version reads public repos only; the skill can scan private ones locally.');
+      if (!r.ok) throw new Error('GitHub answered ' + r.status);
+      return r.json();
+    };
+    let branch;
+    const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
+    return {
+      label: `${owner}/${repo}`,
+      async load() {
+        const meta = await getJSON(`${GH}/repos/${owner}/${repo}`);
+        branch = meta.default_branch;
+        const tree = await getJSON(`${GH}/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+        const blobs = (tree.tree || []).filter((t) => t.type === 'blob').map((b) => ({ path: b.path, size: b.size || 0 }));
+        return { branch, blobs, truncated: !!tree.truncated, license: !!meta.license };
+      },
+      async read(list) {
+        const texts = await pool(list, 8, async (b) => { const r = await fetchFn(`${RAW}/${owner}/${repo}/${encodeURIComponent(branch)}/${enc(b.path)}`); return r.ok ? r.text() : null; });
+        return list.map((b, i) => ({ path: b.path, text: texts[i] }));
+      },
+      async commits() {
+        try { const c = await getJSON(`${GH}/repos/${owner}/${repo}/commits?per_page=50`); return c.map((x) => ({ message: (x.commit && x.commit.message) || '', url: x.html_url })); } catch (e) { return []; }
+      },
+      fileUrl: (p, line) => `https://github.com/${owner}/${repo}/blob/${branch}/${enc(p)}${line ? '#L' + line : ''}`,
+    };
+  }
+
+  async function scan(input, opts = {}) {
+    const fetchFn = opts.fetch || (root.fetch && root.fetch.bind(root));
+    const src = opts.source || githubSource(input, fetchFn);
+    const on = opts.onEvent || (() => {});
+    const findings = [];
+    const add = (agent, f) => { const x = { agent, ...f }; findings.push(x); on({ type: 'finding', agent, finding: x }); };
+    const count = (id) => findings.filter((f) => f.agent === id).length;
+    const start = (id) => on({ type: 'start', agent: id });
+    const done = (id, note) => on({ type: 'done', agent: id, note, count: count(id) });
+    const t0 = Date.now();
+    const fileUrl = src.fileUrl;
+
+    start('intake');
+    const { branch, blobs, truncated, license } = await src.load();
+    const paths = new Set(blobs.map((b) => b.path));
+    done('intake', `${blobs.length} files${branch ? ' on ' + branch : ''}${truncated ? ' (tree truncated)' : ''}`);
+
+    start('triage');
+    const rank = (p) => (/\.env|config|settings|secret|key|auth|db|api|server|route|controller/i.test(p) ? 2 : 0) + (CODE.test(p) ? 1 : 0) + (/\.(md|txt)$/i.test(p) ? -2 : 0);
+    const readable = blobs.filter((b) => !SKIP_DIR.test(b.path) && !SKIP_EXT.test(b.path) && READ_EXT.test(b.path) && b.size < MAX_SIZE)
+      .sort((a, b) => rank(b.path) - rank(a.path)).slice(0, MAX_FILES);
+    const files = (await src.read(readable)).filter((f) => typeof f.text === 'string');
+    on({ type: 'files', paths: files.map((f) => f.path) });
+    done('triage', `read ${files.length} of ${blobs.length}`);
+
+    start('secrets');
+    for (const f of files) for (const [label, re, sev] of SECRET_RULES) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(f.text))) {
+        if (label === 'Hardcoded secret' && PLACEHOLDER.test(m[0])) continue;
+        if (label === 'Private key' && isExample(f.path)) continue;
+        const line = lineOf(f.text, m.index);
+        add('secrets', { sev: isExample(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(m[1] || m[0]), snippet: label === 'Private key' ? '-----BEGIN PRIVATE KEY----- …' : snip(f.text, line, m[1] || m[0]) });
+        if (count('secrets') > 40) break;
+      }
+    }
+    done('secrets');
+
+    start('envleak');
+    for (const p of paths) {
+      if (SKIP_DIR.test(p)) continue;
+      const base = p.split('/').pop();
+      if (/^\.env(\..+)?$/.test(base) && !/\.(example|sample|template|dist|defaults)$/i.test(base)) add('envleak', { sev: 'high', title: '.env file committed', path: p, url: fileUrl(p) });
+      else if (/\.(pem|p12|pfx|key)$/i.test(base) && !isExample(p)) add('envleak', { sev: 'high', title: 'Key or certificate file committed', path: p, url: fileUrl(p) });
+      else if (/^(id_rsa|id_ed25519|id_ecdsa)$/.test(base)) add('envleak', { sev: 'high', title: 'SSH private key committed', path: p, url: fileUrl(p) });
+      else if (/^(credentials|service[-_]?account[^/]*)\.json$/i.test(base)) add('envleak', { sev: 'high', title: 'Credentials JSON committed', path: p, url: fileUrl(p) });
+    }
+    const npmrc = files.find((f) => /(^|\/)\.npmrc$/.test(f.path) && /_authToken\s*=\s*[^$\s]/.test(f.text));
+    if (npmrc) add('envleak', { sev: 'high', title: '.npmrc holds an auth token', path: npmrc.path, url: fileUrl(npmrc.path) });
+    done('envleak');
+
+    start('deps');
+    const queries = [];
+    for (const f of files) {
+      if (/(^|\/)package\.json$/.test(f.path)) {
+        try { const j = JSON.parse(f.text); for (const [name, v] of Object.entries({ ...(j.dependencies || {}), ...(j.devDependencies || {}) })) { const ver = String(v).replace(/^[\^~>=<\s]+/, '').split(' ')[0]; if (/^\d+\.\d+/.test(ver)) queries.push({ package: { name, ecosystem: 'npm' }, version: ver, _file: f.path }); } } catch (e) {}
+      }
+      if (/(^|\/)requirements[^/]*\.txt$/.test(f.path)) for (const ln of f.text.split('\n')) { const m = ln.trim().match(/^([A-Za-z0-9_.\-\[\]]+)==([0-9][^\s;#]*)/); if (m) queries.push({ package: { name: m[1].replace(/\[.*\]/, ''), ecosystem: 'PyPI' }, version: m[2], _file: f.path }); }
+    }
+    let depNote = queries.length ? `${queries.length} packages checked` : 'no package.json or pinned requirements';
+    if (queries.length && fetchFn) {
+      try {
+        const q = queries.slice(0, 300);
+        const r = await fetchFn('https://api.osv.dev/v1/querybatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries: q.map(({ package: p, version }) => ({ package: p, version })) }) });
+        const j = await r.json();
+        (j.results || []).forEach((res, i) => { const v = res.vulns || []; if (v.length) add('deps', { sev: v.length >= 3 ? 'high' : 'medium', title: `${q[i].package.name}@${q[i].version}: ${v.length} known vulnerabilit${v.length > 1 ? 'ies' : 'y'}`, path: q[i]._file, url: `https://osv.dev/list?ecosystem=${q[i].package.ecosystem}&q=${encodeURIComponent(q[i].package.name)}`, detail: v.slice(0, 3).map((x) => x.id).join(', ') }); });
+      } catch (e) { depNote = 'OSV unreachable, packages not checked'; }
+    }
+    done('deps', depNote);
+
+    const runRules = (agent, rules, withExt) => {
+      for (const f of files) for (const rule of rules) {
+        const [label, re, sev, ext, needs] = rule;
+        if (withExt && !ext.test(f.path)) continue;
+        if (needs && !needs.test(f.text)) continue;
+        if (!withExt && agent === 'slop' && (isExample(f.path) || !CODE.test(f.path))) continue;
+        re.lastIndex = 0; let m, n = 0;
+        while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add(agent, { sev: isExample(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), snippet: snip(f.text, line) }); }
+      }
+    };
+    start('inject'); runRules('inject', INJECT_RULES, true); done('inject');
+    start('config'); runRules('config', CONFIG_RULES, false); done('config');
+
+    start('structure');
+    const code = files.filter((f) => CODE.test(f.path) && !isTest(f.path));
+    const allCode = [...paths].filter((p) => CODE.test(p) && !SKIP_DIR.test(p));
+    if (allCode.length >= 5 && ![...paths].some(isTest)) add('structure', { sev: 'medium', title: `No tests found for ${allCode.length} code files` });
+    if (allCode.length >= 5 && ![...paths].some((p) => /^\.github\/workflows\/|^\.gitlab-ci\.yml$|^\.circleci\//.test(p))) add('structure', { sev: 'low', title: 'No CI pipeline (nothing runs checks on each push)' });
+    let big = 0;
+    for (const f of code) { const n = f.text.split('\n').length; if (n > 800 && big++ < 5) add('structure', { sev: n > 2000 ? 'medium' : 'low', title: `${n.toLocaleString('en-US')}-line file`, path: f.path, url: fileUrl(f.path), detail: 'hard to review and test' }); }
+    const rootCode = allCode.filter((p) => !p.includes('/')).length;
+    if (rootCode > 20) add('structure', { sev: 'low', title: `${rootCode} code files dumped in the root folder` });
+    const seen = new Map(); let dup = 0;
+    for (const f of code) { if (f.text.length < 600) continue; const k = f.text.length + ':' + f.text.slice(0, 200) + f.text.slice(-200); if (seen.has(k) && dup++ < 5) add('structure', { sev: 'low', title: 'Duplicate file', path: f.path, url: fileUrl(f.path), detail: 'same as ' + seen.get(k) }); else seen.set(k, f.path); }
+    done('structure', `${allCode.length} code files`);
+
+    start('slop');
+    runRules('slop', SLOP_RULES, false);
+    const backups = [...paths].filter((p) => !SKIP_DIR.test(p) && !SKIP_EXT.test(p) && /(\s(copy|\(\d+\))|[_-](old|backup|bak|final|copy)|\.bak|\.orig)(\.[a-z0-9]+)?$/i.test(p));
+    backups.slice(0, 5).forEach((p) => add('slop', { sev: 'low', title: 'Backup or copy file committed', path: p, url: fileUrl(p) }));
+    let logs = 0, todos = 0;
+    for (const f of code) { logs += (f.text.match(/console\.log\(|^\s*print\(/gm) || []).length; todos += (f.text.match(/\b(TODO|FIXME|HACK|XXX)\b/g) || []).length; }
+    if (logs > 25) add('slop', { sev: 'low', title: `${logs} debug print statements left in code` });
+    if (todos > 25) add('slop', { sev: 'low', title: `${todos} TODO/FIXME markers` });
+    done('slop');
+
+    start('hygiene');
+    const top = [...paths].filter((p) => !p.includes('/') || p.startsWith('.github/')).map((p) => p.toLowerCase());
+    const has = (re) => top.some((p) => re.test(p));
+    if (!has(/^readme/)) add('hygiene', { sev: 'low', title: 'No README' });
+    if (!has(/^(license|licence|copying)/) && !license) add('hygiene', { sev: 'low', title: 'No LICENSE' });
+    if (!has(/(^|\/)security(\.md)?$/)) add('hygiene', { sev: 'low', title: 'No SECURITY.md (no way to report a vulnerability)' });
+    const gi = files.find((f) => f.path === '.gitignore');
+    if (!paths.has('.gitignore')) add('hygiene', { sev: 'low', title: 'No .gitignore' });
+    else if (gi && !/\.env/.test(gi.text)) add('hygiene', { sev: 'low', title: '.gitignore does not exclude .env files', path: '.gitignore', url: fileUrl('.gitignore') });
+    for (const p of [...paths].filter((x) => /(^|\/)package\.json$/.test(x) && !SKIP_DIR.test(x))) {
+      const d = p.replace(/package\.json$/, '');
+      if (!['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock'].some((l) => paths.has(d + l))) add('hygiene', { sev: 'low', title: 'No lockfile, so dependency versions can drift', path: p, url: fileUrl(p) });
+    }
+    done('hygiene');
+
+    start('history');
+    const commits = await src.commits();
+    for (const c of commits) {
+      const msg = c.message.split('\n')[0];
+      if (/\b(remove|delete|revoke|rotate|hide|oops)\b.*\b(key|secret|token|password|credential|\.env)s?\b/i.test(msg)) add('history', { sev: 'medium', title: 'Secret "removed" in a commit, so it is likely still in git history', url: c.url, detail: msg.slice(0, 90) });
+    }
+    done('history', commits.length ? `${commits.length} recent commits read` : 'commit history unavailable');
+
+    start('verdict');
+    const counts = { high: 0, medium: 0, low: 0 }; const by = { Security: 0, Structure: 0 };
+    const unitOf = Object.fromEntries(AGENTS.map((a) => [a.id, a.unit]));
+    for (const f of findings) { counts[f.sev]++; if (by[unitOf[f.agent]] !== undefined) by[unitOf[f.agent]]++; }
+    let score = 100 - (Math.min(counts.high * WEIGHT.high, 72) + Math.min(counts.medium * WEIGHT.medium, 36) + Math.min(counts.low * WEIGHT.low, 16));
+    score = Math.max(0, Math.round(score));
+    const verdict = counts.high ? 'SLOP' : score >= 80 ? 'SHIP' : score >= 55 ? 'DRY DOCK' : 'SLOP';
+    const line = {
+      SHIP: 'No high-risk findings. Clear to ship.',
+      'DRY DOCK': 'No critical exposure, but fixable issues. Address them before the next release.',
+      SLOP: counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
+    }[verdict];
+    done('verdict', `${verdict} · ${score}/100`);
+    const result = { label: src.label, branch, filesTotal: blobs.length, filesRead: files.length, findings, counts, byUnit: by, score, verdict, line, ms: Date.now() - t0 };
+    on({ type: 'result', result });
+    return result;
+  }
+
+  const api = { AGENTS, scan, parseRepo, mask, githubSource, READ_EXT, SKIP_DIR, SKIP_EXT };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SlopOrShip = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=SlopOrShip.AGENTS, W={high:18,medium:6,low:2};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let load=0, timer, feedQ=[], feedT;
+
+function drawBoxes(){
+  const cols=['#3d5566','#4b5f6d','#56656f','#34495a','#5f6a72','#45525b'];
+  let h='';
+  A.forEach((a,i)=>{const c=i%4,r=Math.floor(i/4);const x=62+c*57,y=132-r*19;
+    h+=`<rect class="box" id="b-${a.id}" x="${x}" y="${y}" width="54" height="17" fill="${cols[i%cols.length]}" stroke="#0e161c" stroke-width="1.2"><title>${a.name}</title></rect>`;
+    for(let k=1;k<6;k++)h+=`<line x1="${x+k*9}" y1="${y+2}" x2="${x+k*9}" y2="${y+15}" stroke="#0e161c" stroke-opacity=".35"/>`;});
+  $('#boxes').innerHTML=h;
+}
+function drawAgents(){
+  let unit='',h='';
+  for(const a of A){
+    if(a.unit!==unit){unit=a.unit;h+=`<div class="unit">${unit.toUpperCase()}</div>`}
+    h+=`<div class="ag" id="a-${a.id}"><div class="led"></div><div><b>${a.name}</b><div class="j">${a.job}</div><div class="n"></div></div><div class="c"></div></div>`;
+  }
+  $('#agents').innerHTML=h;
+}
+function setLoad(l){
+  load=Math.min(1,l);const hgt=load*52;
+  const s=$('#slopfill');s.setAttribute('y',202-hgt);s.setAttribute('height',hgt);
+  $('#gauge').textContent='HULL '+Math.round(load*100)+'% SLOP';
+  if(!$('#ship').classList.length)$('#ship').style.transform=`translateY(${load*18}px)`;
+}
+function reset(){
+  drawBoxes();drawAgents();$('#ship').className.baseVal='';$('#ship').setAttribute('class','');$('#ship').style.transform='';
+  $('#scene').classList.remove('sunk');setLoad(0);$('#stag').textContent='INSPECTION UNDER WAY';
+  $('#feed').innerHTML='';feedQ=[];$('#fcount').textContent='';
+}
+function feed(html,cls){feedQ.push([html,cls]);if(!feedT)pump()}
+function pump(){
+  const it=feedQ.shift();if(!it){feedT=null;return}
+  const d=document.createElement('div');d.className=it[1];d.innerHTML=it[0];const f=$('#feed');f.appendChild(d);
+  while(f.children.length>40)f.firstChild.remove();
+  feedT=setTimeout(pump,reduce?0:(it[1]==='rd'?Math.max(8,600/Math.max(1,feedQ.length)):140));
+}
+drawBoxes();drawAgents();
+document.querySelectorAll('.ex button').forEach(b=>b.onclick=()=>{$('#q').value=b.dataset.r;run(b.dataset.r)});
+$('#f').onsubmit=e=>{e.preventDefault();run($('#q').value)};
+
+async function run(repo){
+  if(!repo.trim())return;
+  $('#err').textContent='';reset();$('#go').disabled=true;
+  $('#as').innerHTML='<p class="idle">Scanners deployed…</p>';$('#vmeta').textContent='';
+  const t0=performance.now();clearInterval(timer);timer=setInterval(()=>$('#clock').textContent=((performance.now()-t0)/1000).toFixed(1).padStart(4,'0')+'s',100);
+  let pts=0,n=0;
+  try{
+    const {owner,repo:r}=SlopOrShip.parseRepo(repo);
+    try{history.replaceState(null,'','?repo='+encodeURIComponent(owner+'/'+r))}catch(e){}
+    feed(`Boarding <b>${esc(owner+'/'+r)}</b>`,'');
+    const res=await SlopOrShip.scan(repo,{onEvent:ev=>{
+      if(ev.type==='files')ev.paths.slice(0,120).forEach(p=>feed(esc(p),'rd'));
+      if(ev.type==='finding'){const f=ev.finding;n++;pts+=W[f.sev];setLoad(pts/100);$('#fcount').textContent=n+' FINDINGS';
+        feed(`<b>${f.sev.toUpperCase()}</b> ${esc(f.title)}${f.path?' · '+esc(f.path)+(f.line?':'+f.line:''):''}${f.snippet?`<code>${esc(f.snippet)}</code>`:''}`,'hit '+f.sev);}
+      const el=$('#a-'+ev.agent),bx=$('#b-'+ev.agent);
+      if(ev.type==='start'){if(el)el.className='ag run';if(bx)bx.setAttribute('class','box run')}
+      if(ev.type==='done'){
+        const bad=ev.count||(ev.agent==='verdict'&&!/^SHIP/.test(ev.note||''));
+        if(el){el.className='ag '+(bad?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
+        if(bx)bx.setAttribute('class','box '+(bad?'hit':'ok'));
+      }
+    }});
+    await new Promise(r=>{const w=()=>feedT?setTimeout(w,100):r();w()});
+    finish(res);
+  }catch(e){
+    $('#err').textContent=e.message;$('#stag').textContent='INSPECTION ABORTED';
+    document.querySelectorAll('.ag.run').forEach(a=>a.className='ag hit');
+    $('#as').innerHTML='<p class="idle">Inspection did not finish.</p>';
+  }finally{clearInterval(timer);$('#go').disabled=false}
+}
+function finish(r){
+  const cls=r.verdict.split(' ')[0];const ship=$('#ship');ship.style.transform='';ship.setAttribute('class',cls);
+  if(cls==='SLOP'){setLoad(1);$('#stag').textContent='SLOP · OVERFLOWED AND SANK';setTimeout(()=>$('#scene').classList.add('sunk'),2600)}
+  else if(cls==='DRY'){$('#stag').textContent='DRY DOCK · LISTING, REPAIRS NEEDED'}
+  else{setLoad(Math.min(load,.12));$('#stag').textContent='SHIP · CLEARED TO SAIL'}
+  feed(`<b>VERDICT</b> ${esc(r.verdict)} · ${r.score}/100`,'hit '+(cls==='SHIP'?'low':cls==='DRY'?'medium':'high'));
+  const ord={high:0,medium:1,low:2},list=[...r.findings].sort((a,b)=>ord[a.sev]-ord[b.sev]);
+  $('#vmeta').textContent=`${(r.ms/1000).toFixed(1)}s · ${r.filesRead} FILES READ`;
+  let h=`<div class="v ${cls}">${r.verdict}</div>
+  <div class="vm">${esc(r.label)} · ${r.counts.high} high · ${r.counts.medium} medium · ${r.counts.low} low</div>
+  <p class="vl">${esc(r.line)}</p>
+  <div class="meter" aria-label="Score ${r.score} out of 100"><i id="mt"></i></div>
+  <div class="split"><div><strong>${r.score}/100</strong>score</div><div><strong>${r.byUnit.Security} · ${r.byUnit.Structure}</strong>security · structure findings</div></div>`;
+  if(!list.length)h+='<p class="idle">No findings.</p>';
+  for(const f of list.slice(0,60)){
+    const where=f.path?esc(f.path)+(f.line?':'+f.line:''):'';
+    const link=f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${where||'view'}</a>`:where;
+    h+=`<div class="fi"><span class="sv ${f.sev}">${f.sev.toUpperCase()}</span><div><div class="t">${esc(f.title)}</div>${link||f.detail?`<div class="p">${link}${f.detail?(link?' · ':'')+esc(f.detail):''}</div>`:''}${f.snippet?`<code>${esc(f.snippet)}</code>`:''}</div></div>`;
+  }
+  if(list.length>60)h+=`<p class="idle">+ ${list.length-60} more. Run the skill with --json for the full list.</p>`;
+  h+=`<div class="acts"><button id="cp">Copy result</button><a class="btn ghost" href="https://the-no-brainer.com">Get help fixing it</a></div>`;
+  $('#as').innerHTML=h;requestAnimationFrame(()=>$('#mt').style.width=r.score+'%');
+  $('#cp').onclick=()=>{const t=`Slop or Ship: ${r.label} came back ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>{})};
+}
+const pre=new URLSearchParams(location.search).get('repo');if(pre){$('#q').value=pre;run(pre)}
+}
+</script>
+</body>
+</html>
