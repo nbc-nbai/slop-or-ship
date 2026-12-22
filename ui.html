@@ -3,137 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>santa.ai: is your repo naughty or nice?</title>
-<meta name="description" content="12 AI-style agents check a public GitHub repo for leaked keys, vulnerable packages and risky code. Santa makes the call. Free, runs in your browser.">
+<title>santa.ai: repo threat assessment</title>
+<meta name="description" content="Naughty or nice? 12 agents check any public GitHub repo for security holes and AI slop in seconds. Free, runs in your browser. Download the Claude skill to scan private code.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--paper:#f6f6f3;--paper-2:#ecebe7;--ink:#17222a;--ink-2:#45525b;--muted:#5f6a72;--rule:#e3e1dc;--orange:#b8430f;--steel:#3d5566;--green:#2f7d3f;--red:#c0362c;--mono:'JetBrains Mono',monospace;--disp:'Bebas Neue',sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'DM Sans',sans-serif}
+:root{--bg:#0e161c;--panel:#17222a;--panel-2:#1d2b35;--line:#2b3b46;--text:#ecebe5;--muted:#8d9ba5;--orange:#e2692c;--brand:#b8430f;--green:#4fb36d;--red:#e2553f;--amber:#e0a43a;--mono:'JetBrains Mono',monospace;--disp:'Bebas Neue',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 'DM Sans',sans-serif;overflow-x:clip;
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 70% 0%,transparent 0,var(--bg) 70%);pointer-events:none;z-index:-1}
 a{color:var(--orange)}
-.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 60px}
-header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:14px}
-.brand{font-family:var(--disp);font-size:26px;letter-spacing:.04em}.brand b{color:var(--orange)}
-.tag{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
-h1{font-family:var(--disp);font-weight:400;font-size:clamp(56px,9vw,104px);line-height:.92;margin:34px 0 10px;letter-spacing:.01em}
-h1 span{color:var(--orange)}
-.lede{font-size:19px;color:var(--ink-2);max-width:640px;margin:0 0 24px}
-form{display:flex;gap:10px;flex-wrap:wrap}
-input{flex:1;min-width:260px;font:16px var(--mono);padding:15px 16px;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:0}
-input:focus{outline:3px solid var(--orange);outline-offset:0}
-button{font-family:var(--disp);font-size:24px;letter-spacing:.06em;padding:10px 26px;background:var(--ink);color:var(--paper);border:0;cursor:pointer}
-button:hover{background:var(--orange)}button:disabled{opacity:.5;cursor:wait}
-.examples{font-size:13px;color:var(--muted);margin-top:10px;font-family:var(--mono)}.examples a{cursor:pointer;text-decoration:underline}
-.err{color:var(--red);font-weight:500;margin-top:12px}
-.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;margin-top:38px}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.sec{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between}
-.team{font-family:var(--mono);font-size:11px;color:var(--steel);text-transform:uppercase;letter-spacing:.1em;margin:14px 0 6px}
-.agent{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;padding:9px 10px;border:1px solid var(--rule);background:#fff;margin-bottom:6px;transition:border-color .2s,background .2s}
-.agent .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--rule);margin-top:5px}
-.agent.run{border-color:var(--orange)}.agent.run .dot{border-color:var(--orange);border-top-color:transparent;animation:spin .8s linear infinite}
-.agent.ok .dot{background:var(--green);border-color:var(--green)}.agent.bad .dot{background:var(--red);border-color:var(--red)}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.agent.run .dot{animation:none}}
-.agent .n{font-weight:700}.agent .j{font-size:13px;color:var(--muted)}.agent .note{font-family:var(--mono);font-size:12px;color:var(--ink-2);margin-top:2px}
-.agent .c{font-family:var(--mono);font-size:13px;font-weight:600;min-width:28px;text-align:right}
-.agent.santa{background:var(--ink);color:var(--paper);border-color:var(--ink)}.agent.santa .j{color:#b9c3ca}
-.verdict{border:2px solid var(--ink);background:#fff;padding:22px;min-height:220px}
-.v-big{font-family:var(--disp);font-size:88px;line-height:.9;letter-spacing:.02em}
-.v-big.NICE{color:var(--green)}.v-big.NAUGHTY{color:var(--red)}.v-big.NICE-ISH{color:var(--orange)}
-.v-meta{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
-.v-line{font-size:18px;margin:12px 0 4px}
-.empty{color:var(--muted);font-size:15px}
-.f{border-top:1px solid var(--rule);padding:10px 0;display:grid;grid-template-columns:70px 1fr;gap:10px}
-.sev{font-family:var(--mono);font-size:11px;text-transform:uppercase;font-weight:600;padding:2px 6px;height:fit-content;text-align:center}
-.sev.high{background:var(--red);color:#fff}.sev.medium{background:var(--orange);color:#fff}.sev.low{background:var(--paper-2);color:var(--ink-2)}
-.f .t{font-weight:500}.f .p{font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all}
-.share{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
-.share button{font-size:18px;padding:8px 16px}
-.share .ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
-.how{margin-top:48px;border-top:2px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;font-size:14px;color:var(--ink-2)}
-@media(max-width:760px){.how{grid-template-columns:1fr}}
-.how h3{font-family:var(--disp);font-weight:400;font-size:26px;color:var(--ink);margin:0 0 4px;letter-spacing:.03em}
-footer{margin-top:40px;font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 12px var(--mono);letter-spacing:.08em;padding:10px 22px;background:var(--brand);color:#fff}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px 64px}
 </style>
 </head>
 <body>
+<div class="bar"><span>SANTA.AI // REPO THREAT ASSESSMENT</span><span>NO BRAINER AI</span></div>
+
+<style>
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center;padding:44px 0 26px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.radar{max-width:340px;margin:0 auto}}
+h1{font:400 clamp(60px,9vw,118px)/.9 var(--disp);margin:0 0 14px;letter-spacing:.01em}
+h1 em{font-style:normal;color:var(--orange)}
+.lede{font-size:19px;color:#c9cfd2;max-width:600px;margin:0 0 26px}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:240px;font:16px var(--mono);padding:15px 16px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:2px}
+input:focus{outline:2px solid var(--orange);outline-offset:1px}
+button,.btn{font:24px var(--disp);letter-spacing:.06em;padding:11px 26px;background:var(--orange);color:#111;border:0;border-radius:2px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wait}
+.ex{font:13px var(--mono);color:var(--muted);margin-top:12px}.ex button{font:13px var(--mono);background:none;color:var(--text);padding:0;text-decoration:underline;letter-spacing:0}
+.err{color:var(--red);font-weight:500;margin-top:12px;min-height:1em}
+.radar{position:relative;aspect-ratio:1;width:100%;border-radius:50%;background:radial-gradient(circle,#152029 0,#0f181e 70%);border:1px solid var(--line);overflow:hidden}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(226,105,44,.35),transparent 18%);animation:sweep 3.2s linear infinite;opacity:.35}
+.radar.live .sweep{opacity:1}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.blip{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;box-shadow:0 0 12px currentColor;background:currentColor;animation:pop .5s ease-out}
+.blip.high{color:var(--red);width:14px;height:14px;margin:-7px}.blip.medium{color:var(--amber)}.blip.low{color:#7fa6bd;width:7px;height:7px;margin:-3.5px}
+@keyframes pop{from{transform:scale(3);opacity:0}}
+.rlabel{position:absolute;left:0;right:0;bottom:12%;text-align:center;font:12px var(--mono);color:var(--muted);letter-spacing:.1em}
+</style>
 <div class="wrap">
-<header><div class="brand">SANTA<b>.</b>AI</div><div class="tag">by No Brainer AI</div></header>
+<section class="hero">
+  <div>
+    <h1>Naughty<br>or <em>nice?</em></h1>
+    <p class="lede">A threat assessment for your code. 12 agents check a public GitHub repo for security holes and AI slop: leaked keys, vulnerable packages, injection risks, placeholder code and missing tests.</p>
+    <form id="f"><input id="q" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="Public GitHub repo"><button id="go" type="submit">Assess</button></form>
+    <div class="ex">Try an intentionally vulnerable training app: <button data-r="OWASP/NodeGoat">OWASP/NodeGoat</button> · <button data-r="juice-shop/juice-shop">juice-shop</button> · <button data-r="digininja/DVWA">DVWA</button></div>
+    <div class="err" id="err" role="alert"></div>
+  </div>
+  <div class="radar" id="radar" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" stroke="#2b3b46" stroke-width=".4"><circle cx="50" cy="50" r="16"/><circle cx="50" cy="50" r="32"/><circle cx="50" cy="50" r="48"/><path d="M50 2v96M2 50h96"/></svg>
+    <div class="sweep"></div><div id="blips"></div><div class="rlabel" id="rlabel">STANDBY</div>
+  </div>
+</section>
 
-<h1>Is your repo<br><span>naughty</span> or nice?</h1>
-<p class="lede">12 agents check a public GitHub repo for leaked keys, vulnerable packages and risky code. Santa makes the call. It runs in your browser, so nothing is sent to us.</p>
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:2px}
+.ph{display:flex;justify-content:space-between;font:600 12px var(--mono);letter-spacing:.08em;color:var(--muted);padding:12px 16px;border-bottom:1px solid var(--line)}
+.unit{font:600 11px var(--mono);letter-spacing:.12em;color:var(--orange);padding:12px 16px 4px}
+.ag{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:start;padding:8px 16px}
+.led{width:10px;height:10px;border-radius:50%;background:#33444f;margin-top:6px}
+.ag.run .led{background:var(--orange);box-shadow:0 0 10px var(--orange);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+.ag.ok .led{background:var(--green)}.ag.hit .led{background:var(--red);box-shadow:0 0 8px var(--red)}
+.ag b{font-weight:700}.ag .j{font-size:13px;color:var(--muted)}.ag .n{font:12px var(--mono);color:#b6c0c6}
+.ag .c{font:600 13px var(--mono);text-align:right;min-width:24px}
+.as{padding:20px}
+.v{font:400 84px/.9 var(--disp);letter-spacing:.02em;color:var(--muted)}
+.v.NICE{color:var(--green)}.v.NAUGHTY{color:var(--red)}.v.ON{color:var(--amber)}
+.vm{font:13px var(--mono);color:var(--muted);margin-top:8px}.vl{font-size:18px;margin:12px 0 16px}
+.meter{height:10px;background:#0f181e;border:1px solid var(--line)}.meter i{display:block;height:100%;width:0;background:var(--orange);transition:width .8s}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
+.split div{background:var(--panel-2);padding:10px 12px;font:12px var(--mono);color:var(--muted)}.split strong{display:block;font:400 34px/1 var(--disp);color:var(--text)}
+.fi{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sv{font:600 11px var(--mono);text-align:center;padding:3px 0;height:fit-content;border-radius:2px}
+.sv.high{background:var(--red);color:#fff}.sv.medium{background:var(--amber);color:#111}.sv.low{background:#33444f;color:#cfd6da}
+.fi .t{font-weight:500}.fi .p{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.idle{color:var(--muted)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.acts button{font-size:18px;padding:8px 16px}.acts .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+</style>
+<section class="grid">
+  <div class="panel"><div class="ph"><span>UNITS · 12 AGENTS</span><span id="clock">00.0s</span></div><div id="agents"></div></div>
+  <div class="panel"><div class="ph"><span>ASSESSMENT</span><span id="vmeta"></span></div><div class="as" id="as"><p class="idle">Enter a public repo. Each unit reports here as it finishes.</p></div></div>
+</section>
 
-<form id="f"><input id="q" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="GitHub repo"><button id="go" type="submit">Check the list</button></form>
-<div class="examples">Try: <a data-r="nbc-nbai/clip-ship">nbc-nbai/clip-ship</a> · <a data-r="nbc-nbai/commit-content-maker">nbc-nbai/commit-content-maker</a></div>
-<div class="err" id="err" role="alert"></div>
+<style>
+.private{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+@media(max-width:860px){.private{grid-template-columns:1fr}}
+h2{font:400 44px/1 var(--disp);margin:0 0 10px;letter-spacing:.02em}
+.private p{color:#c9cfd2;margin:0 0 16px}
+pre{background:#0a1015;border:1px solid var(--line);padding:16px;overflow-x:auto;font:13px/1.6 var(--mono);color:#cfd6da;margin:0}
+pre .k{color:var(--orange)}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:44px;font-size:14px;color:#b9c1c6}
+@media(max-width:760px){.notes{grid-template-columns:1fr}}
+.notes h3{font:400 24px var(--disp);color:var(--text);margin:0 0 6px;letter-spacing:.03em}
+footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+</style>
+<section class="private">
+  <div>
+    <h2>Private code? Run it locally.</h2>
+    <p>Download the Claude skill and your agent runs the same 12 checks on any folder on your machine, private repos included. Your code never leaves your computer; only package names go to OSV.dev for the vulnerability lookup.</p>
+    <a class="btn" href="santa-ai-skill.zip" download>Download the skill</a>
+  </div>
+  <div>
+<pre><span class="k"># ask your agent</span>
+"Run santa.ai on this repo"
 
-<div class="grid">
-  <section><div class="sec"><span>The workshop · 12 agents</span><span id="clock"></span></div><div id="agents"></div></section>
-  <section><div class="sec"><span>Santa's verdict</span><span id="vmeta"></span></div>
-    <div class="verdict" id="verdict"><p class="empty">Paste a public repo above. The agents report here as they finish.</p></div>
-  </section>
-</div>
+<span class="k"># or run it yourself (Node 18+)</span>
+node santa-ai/scripts/santa.mjs ./my-repo
+node santa-ai/scripts/santa.mjs owner/repo --json
 
-<div class="how">
-  <div><h3>What it checks</h3>Hardcoded API keys and tokens, committed .env and key files, packages with known vulnerabilities (via OSV.dev), eval and shell injection, SQL built from strings, TLS turned off, open CORS, and repo hygiene.</div>
-  <div><h3>What it isn't</h3>A full security audit. It reads up to 200 files with pattern rules, so expect some false positives. Treat a finding as "go look", not proof. Any real leaked key: rotate it, because deleting the file leaves it in git history.</div>
-  <div><h3>How it's built</h3>One HTML file. The browser reads the repo through GitHub's public API, checks packages against OSV.dev, and scores everything locally. No server, no sign-in, no tracking.</div>
-</div>
-<footer><span>Happy holidays from No Brainer AI · <a href="https://the-no-brainer.com">the-no-brainer.com</a></span><span>Public repos only · 60 GitHub requests an hour without sign-in</span></footer>
+<span class="k"># in CI: exits 1 when the verdict is NAUGHTY</span></pre>
+  </div>
+</section>
+
+<section class="notes">
+  <div><h3>What it checks</h3>Hardcoded keys and tokens, committed .env and key files, vulnerable packages (OSV.dev), eval and shell injection, SQL built from strings, TLS disabled, open CORS. Then the slop: placeholder code, pasted chatbot text, no tests, 2,000-line files, backup files, debug prints.</div>
+  <div><h3>What it isn't</h3>A full security audit. It reads up to 250 files with pattern rules, so expect some false positives. A finding means "go look", not proof. If a real key turns up, rotate it: deleting the file leaves it in git history.</div>
+  <div><h3>How it works</h3>One HTML file, no server. Your browser reads the repo through GitHub's public API, checks packages against OSV.dev and scores everything locally. Each scan uses 3 GitHub requests; GitHub allows 60 an hour without sign-in.</div>
+</section>
+<footer><span>Built by No Brainer AI · <a href="https://the-no-brainer.com">the-no-brainer.com</a></span><span>Public repos on the web · private repos with the skill</span></footer>
 </div>
 
 <script>/*CORE*/</script>
 <script>
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawAgents(){
-  let team='',h='';
+  let unit='',h='';
   for(const a of SantaAI.AGENTS){
-    if(a.team!==team&&a.team!=='Santa'){team=a.team;h+=`<div class="team">${team}</div>`}
-    if(a.team==='Santa')h+=`<div class="team">Orchestrator</div>`;
-    h+=`<div class="agent ${a.id==='santa'?'santa':''}" id="a-${a.id}"><div class="dot"></div><div><div class="n">${a.name}</div><div class="j">${a.job}</div><div class="note"></div></div><div class="c"></div></div>`;
+    if(a.unit!==unit){unit=a.unit;h+=`<div class="unit">${unit.toUpperCase()}</div>`}
+    h+=`<div class="ag" id="a-${a.id}"><div class="led"></div><div><b>${a.name}</b><div class="j">${a.job}</div><div class="n"></div></div><div class="c"></div></div>`;
   }
-  $('#agents').innerHTML=h;
+  $('#agents').innerHTML=h;$('#blips').innerHTML='';
+}
+function blip(sev){
+  const a=Math.random()*Math.PI*2,r={high:.18,medium:.32,low:.42}[sev]+Math.random()*.06;
+  const d=document.createElement('i');d.className='blip '+sev;d.style.left=(50+Math.cos(a)*r*100)+'%';d.style.top=(50+Math.sin(a)*r*100)+'%';
+  if($('#blips').children.length<60)$('#blips').appendChild(d);
 }
 drawAgents();
 let timer;
-function setFromURL(){const r=new URLSearchParams(location.search).get('repo');if(r){$('#q').value=r;run(r)}}
-document.querySelectorAll('.examples a').forEach(a=>a.onclick=()=>{$('#q').value=a.dataset.r;run(a.dataset.r)});
+document.querySelectorAll('.ex button').forEach(b=>b.onclick=()=>{$('#q').value=b.dataset.r;run(b.dataset.r)});
 $('#f').onsubmit=e=>{e.preventDefault();run($('#q').value)};
 async function run(repo){
   if(!repo.trim())return;
-  $('#err').textContent='';drawAgents();$('#go').disabled=true;
-  $('#verdict').innerHTML='<p class="empty">The elves are reading your code…</p>';$('#vmeta').textContent='';
-  const t0=performance.now();clearInterval(timer);timer=setInterval(()=>$('#clock').textContent=((performance.now()-t0)/1000).toFixed(1)+'s',100);
+  $('#err').textContent='';drawAgents();$('#go').disabled=true;$('#radar').classList.add('live');$('#rlabel').textContent='SCANNING';
+  $('#as').innerHTML='<p class="idle">Units deployed…</p>';$('#vmeta').textContent='';
+  const t0=performance.now();clearInterval(timer);timer=setInterval(()=>$('#clock').textContent=((performance.now()-t0)/1000).toFixed(1).padStart(4,'0')+'s',100);
   try{
-    try{history.replaceState(null,'','?repo='+encodeURIComponent(SantaAI.parseRepo(repo).owner+'/'+SantaAI.parseRepo(repo).repo))}catch(e){}
+    const {owner,repo:r}=SantaAI.parseRepo(repo);
+    try{history.replaceState(null,'','?repo='+encodeURIComponent(owner+'/'+r))}catch(e){}
     const res=await SantaAI.scan(repo,{onEvent:ev=>{
+      if(ev.type==='finding')blip(ev.finding.sev);
       const el=$('#a-'+ev.agent);if(!el)return;
-      if(ev.type==='start')el.className=el.className.replace(/\b(run|ok|bad)\b/g,'')+' run';
-      if(ev.type==='done'){el.classList.remove('run');el.classList.add(ev.count?'bad':'ok');el.querySelector('.c').textContent=ev.count?ev.count:'✓';if(ev.note)el.querySelector('.note').textContent=ev.note}
+      if(ev.type==='start')el.className='ag run';
+      if(ev.type==='done'){el.className='ag '+(ev.count?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
     }});
-    showResult(res);
+    show(res);$('#rlabel').textContent=res.verdict;
   }catch(e){
-    $('#err').textContent=e.message;document.querySelectorAll('.agent.run').forEach(a=>{a.classList.remove('run');a.classList.add('bad')});
-    $('#verdict').innerHTML='<p class="empty">Santa could not finish this one.</p>';
-  }finally{clearInterval(timer);$('#go').disabled=false}
+    $('#err').textContent=e.message;$('#rlabel').textContent='ABORTED';
+    document.querySelectorAll('.ag.run').forEach(a=>a.className='ag hit');
+    $('#as').innerHTML='<p class="idle">Assessment did not finish.</p>';
+  }finally{clearInterval(timer);$('#go').disabled=false;$('#radar').classList.remove('live')}
 }
-function showResult(r){
-  const order={high:0,medium:1,low:2};
-  const list=[...r.findings].sort((a,b)=>order[a.sev]-order[b.sev]);
-  $('#vmeta').textContent=`${(r.ms/1000).toFixed(1)}s · ${r.filesRead} files read`;
-  let h=`<div class="v-big ${r.verdict}">${r.verdict}</div><div class="v-meta">${esc(r.owner)}/${esc(r.repo)} · score ${r.score}/100 · ${r.counts.high} high · ${r.counts.medium} medium · ${r.counts.low} low</div><p class="v-line">${esc(r.line)}</p>`;
-  if(!list.length)h+='<p class="empty">No findings. Not one.</p>';
+function show(r){
+  const ord={high:0,medium:1,low:2},list=[...r.findings].sort((a,b)=>ord[a.sev]-ord[b.sev]);
+  $('#vmeta').textContent=`${(r.ms/1000).toFixed(1)}s · ${r.filesRead} FILES READ`;
+  let h=`<div class="v ${r.verdict.split(' ')[0]}">${r.verdict}</div>
+  <div class="vm">${esc(r.label)} · ${r.counts.high} high · ${r.counts.medium} medium · ${r.counts.low} low</div>
+  <p class="vl">${esc(r.line)}</p>
+  <div class="meter" aria-label="Score ${r.score} out of 100"><i id="mt"></i></div>
+  <div class="split"><div><strong>${r.score}/100</strong>score</div><div><strong>${r.byUnit.Security} · ${r.byUnit.Structure}</strong>security · structure findings</div></div>`;
+  if(!list.length)h+='<p class="idle">No findings.</p>';
   for(const f of list.slice(0,60)){
-    const where=f.path?`${esc(f.path)}${f.line?':'+f.line:''}`:'';
-    h+=`<div class="f"><span class="sev ${f.sev}">${f.sev}</span><div><div class="t">${esc(f.title)}</div>${where||f.detail?`<div class="p">${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${where||'view'}</a>`:where}${f.detail?' · '+esc(f.detail):''}</div>`:''}</div></div>`;
+    const where=f.path?esc(f.path)+(f.line?':'+f.line:''):'';
+    const link=f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">${where||'view'}</a>`:where;
+    h+=`<div class="fi"><span class="sv ${f.sev}">${f.sev.toUpperCase()}</span><div><div class="t">${esc(f.title)}</div>${link||f.detail?`<div class="p">${link}${f.detail?(link?' · ':'')+esc(f.detail):''}</div>`:''}</div></div>`;
   }
-  if(list.length>60)h+=`<p class="empty">+ ${list.length-60} more</p>`;
-  h+=`<div class="share"><button id="cp">Copy my verdict</button><button class="ghost" onclick="location.href='https://the-no-brainer.com'">Need fixes? Hire the crew</button></div>`;
-  $('#verdict').innerHTML=h;
-  $('#cp').onclick=()=>{const t=`santa.ai says ${r.owner}/${r.repo} is ${r.verdict} (${r.score}/100). Check yours: ${location.origin+location.pathname}`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$('#cp').textContent='Copied'}).catch(()=>{})};
+  if(list.length>60)h+=`<p class="idle">+ ${list.length-60} more. Run the skill with --json for the full list.</p>`;
+  h+=`<div class="acts"><button id="cp">Copy result</button><a class="btn ghost" href="https://the-no-brainer.com" style="font-size:18px;padding:8px 16px">Get help fixing it</a></div>`;
+  $('#as').innerHTML=h;requestAnimationFrame(()=>$('#mt').style.width=r.score+'%');
+  $('#cp').onclick=()=>{const t=`santa.ai: ${r.label} is ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>{})};
 }
-setFromURL();
+const pre=new URLSearchParams(location.search).get('repo');if(pre){$('#q').value=pre;run(pre)}
+}
 </script>
 </body>
 </html>

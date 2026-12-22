@@ -1,33 +1,35 @@
-// santa.ai core: 12 agents that check a public GitHub repo. Runs in the browser or Node 18+.
+// santa.ai core: 12 agents assess a repo for security risk and AI slop.
+// Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
 (function (root) {
   const GH = 'https://api.github.com';
   const RAW = 'https://raw.githubusercontent.com';
-  const SKIP_DIR = /(^|\/)(node_modules|vendor|dist|build|\.next|\.git|coverage|__pycache__|\.venv|venv|site-packages)\//;
-  const SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|svg|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|eot|pdf|zip|gz|tar|lock|map|min\.js|min\.css|wasm|onnx|bin|exe|dll|so|dylib|psd|heic)$/i;
-  const READ_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|sh|bash|yml|yaml|json|toml|ini|cfg|conf|env|tf|html|vue|svelte|sql|properties|xml|txt|md|pem|key)$|(^|\/)(\.env[^/]*|Dockerfile|\.npmrc|requirements\.txt)$/i;
-  const MAX_FILES = 200, MAX_SIZE = 300000;
+  const SKIP_DIR = /(^|\/)(node_modules|vendor|dist|build|out|\.next|\.nuxt|\.git|coverage|__pycache__|\.venv|venv|env|site-packages|target|bin|obj)\//;
+  const SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|svg|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|eot|pdf|zip|gz|tar|lock|map|min\.js|min\.css|wasm|onnx|bin|exe|dll|so|dylib|psd|heic|pyc|class|jar)$/i;
+  const READ_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|sh|bash|yml|yaml|json|toml|ini|cfg|conf|env|tf|html|vue|svelte|sql|properties|xml|txt|md|pem|key)$|(^|\/)(\.env[^/]*|Dockerfile|\.npmrc|\.gitignore|requirements[^/]*\.txt)$/i;
+  const CODE = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|vue|svelte)$/i;
+  const MAX_FILES = 250, MAX_SIZE = 400000;
 
   const AGENTS = [
-    { id: 'intake', team: 'Intake', name: 'Intake Elf', job: 'Loads the repo and its file tree' },
-    { id: 'triage', team: 'Intake', name: 'Triage Elf', job: 'Picks which files are worth reading' },
-    { id: 'secrets', team: 'Workshop', name: 'Secret Sniffer', job: 'Hunts for API keys, tokens and private keys' },
-    { id: 'envleak', team: 'Workshop', name: 'Env Leak Elf', job: 'Finds .env, .pem and credential files committed' },
-    { id: 'deps', team: 'Workshop', name: 'Dependency Auditor', job: 'Checks packages against the OSV vulnerability database' },
-    { id: 'inject', team: 'Workshop', name: 'Injection Inspector', job: 'Flags eval, shell=True, SQL built from strings' },
-    { id: 'config', team: 'Workshop', name: 'Config Cop', job: 'Spots TLS turned off, DEBUG on, CORS wide open' },
-    { id: 'lockfile', team: 'Delivery', name: 'Lockfile Elf', job: 'Makes sure dependencies are pinned' },
-    { id: 'hygiene', team: 'Delivery', name: 'Hygiene Elf', job: 'README, LICENSE, SECURITY.md, .gitignore' },
-    { id: 'history', team: 'Delivery', name: 'History Elf', job: 'Reads recent commits for secrets "removed" later' },
-    { id: 'score', team: 'Finance', name: 'Scorekeeper', job: 'Turns findings into a score out of 100' },
-    { id: 'santa', team: 'Santa', name: 'Santa', job: 'Makes the call: naughty or nice' },
+    { id: 'intake', unit: 'Recon', name: 'Intake', job: 'Pulls the repo and maps its file tree' },
+    { id: 'triage', unit: 'Recon', name: 'Triage', job: 'Selects files worth reading, skips vendor and binaries' },
+    { id: 'secrets', unit: 'Security', name: 'Secret Sniffer', job: 'API keys, tokens and private keys in code' },
+    { id: 'envleak', unit: 'Security', name: 'Exposure', job: '.env, key and credential files committed' },
+    { id: 'deps', unit: 'Security', name: 'Supply Chain', job: 'Packages checked against the OSV vulnerability database' },
+    { id: 'inject', unit: 'Security', name: 'Injection', job: 'eval, shell commands and SQL built from strings' },
+    { id: 'config', unit: 'Security', name: 'Config', job: 'TLS checks disabled, DEBUG on, CORS open' },
+    { id: 'structure', unit: 'Structure', name: 'Structure', job: 'Tests, CI, file size, duplication, layout' },
+    { id: 'slop', unit: 'Structure', name: 'Slop Detector', job: 'Placeholder code, pasted chatbot text, debug leftovers' },
+    { id: 'hygiene', unit: 'Structure', name: 'Hygiene', job: 'README, LICENSE, SECURITY.md, .gitignore, lockfiles' },
+    { id: 'history', unit: 'Structure', name: 'History', job: 'Commits that "removed" a secret that may still be in history' },
+    { id: 'verdict', unit: 'Command', name: 'Verdict', job: 'Scores the findings and makes the call: naughty or nice' },
   ];
 
   const SECRET_RULES = [
     ['AWS access key', /AKIA[0-9A-Z]{16}/g, 'high'],
     ['GitHub token', /gh[pousr]_[A-Za-z0-9]{36,}/g, 'high'],
     ['Stripe live key', /sk_live_[0-9a-zA-Z]{20,}/g, 'high'],
-    ['Anthropic key', /sk-ant-[A-Za-z0-9_\-]{20,}/g, 'high'],
-    ['OpenAI key', /sk-(?:proj-)?[A-Za-z0-9_\-]{32,}/g, 'high'],
+    ['Anthropic API key', /sk-ant-[A-Za-z0-9_\-]{20,}/g, 'high'],
+    ['OpenAI API key', /sk-(?:proj-)?[A-Za-z0-9_\-]{32,}/g, 'high'],
     ['Slack token', /xox[baprs]-[0-9A-Za-z-]{10,}/g, 'high'],
     ['Google API key', /AIza[0-9A-Za-z_\-]{35}/g, 'medium'],
     ['Private key', /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g, 'high'],
@@ -36,9 +38,9 @@
   const PLACEHOLDER = /(your|example|xxx|changeme|placeholder|dummy|test|sample|<|\$\{|process\.env|os\.environ|getenv|redacted|\*\*\*)/i;
 
   const INJECT_RULES = [
-    ['eval() on dynamic input', /\beval\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx|py|php|rb)$/i],
+    ['eval() call', /\beval\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx|py|php|rb)$/i],
     ['new Function()', /new Function\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx)$/i],
-    ['Shell command built from a template', /exec(?:Sync)?\s*\(\s*`[^`]*\$\{/g, 'high', /\.(js|mjs|cjs|ts)$/i],
+    ['Shell command built from a template string', /(?<![\w.])(?:exec|execSync|spawnSync)\s*\(\s*`[^`]*\$\{/g, 'high', /\.(js|mjs|cjs|ts)$/i, /child_process|from ["']execa|shelljs/],
     ['subprocess with shell=True', /subprocess\.\w+\([^)]*shell\s*=\s*True/g, 'high', /\.py$/i],
     ['os.system()', /\bos\.system\s*\(/g, 'medium', /\.py$/i],
     ['exec()', /(^|[^.\w])exec\s*\(/g, 'medium', /\.py$/i],
@@ -46,38 +48,37 @@
     ['yaml.load without SafeLoader', /yaml\.load\s*\((?![^)]*Loader)/g, 'medium', /\.py$/i],
     ['SQL built by string concatenation', /["'`]\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^"'`]*["'`]\s*\+\s*\w/gi, 'high', /\.(js|ts|py|php|java|rb|go|cs)$/i],
     ['SQL built with an f-string', /f["'](?:SELECT|INSERT|UPDATE|DELETE)\b[^"']*\{/gi, 'high', /\.py$/i],
-    ['SQL built with a template literal', /`\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{/gi, 'high', /\.(js|mjs|ts)$/i],
+    ['SQL built with a template literal', /`\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{/gi, 'medium', /\.(js|mjs|ts)$/i],
+    ['SQL built from request input', /(?:query|execute)\s*\([^)]*(?:req\.(?:body|query|params)|\$_(?:GET|POST|REQUEST))/gi, 'high', /\.(js|ts|php)$/i],
     ['innerHTML assignment (XSS risk)', /\.innerHTML\s*\+?=/g, 'low', /\.(js|mjs|jsx|ts|tsx|html)$/i],
     ['dangerouslySetInnerHTML', /dangerouslySetInnerHTML/g, 'low', /\.(jsx|tsx|js)$/i],
   ];
   const CONFIG_RULES = [
-    ['TLS verification turned off', /verify\s*=\s*False/g, 'high'],
-    ['TLS verification turned off', /rejectUnauthorized\s*:\s*false/g, 'high'],
-    ['TLS verification turned off', /NODE_TLS_REJECT_UNAUTHORIZED["']?\s*[=:]\s*["']?0/g, 'high'],
+    ['TLS verification disabled', /verify\s*=\s*False/g, 'high'],
+    ['TLS verification disabled', /rejectUnauthorized\s*:\s*false/g, 'high'],
+    ['TLS verification disabled', /NODE_TLS_REJECT_UNAUTHORIZED["']?\s*[=:]\s*["']?0/g, 'high'],
     ['DEBUG left on', /\bDEBUG\s*=\s*True\b/g, 'medium'],
-    ['CORS open to everyone', /Access-Control-Allow-Origin["']?\s*[:,]\s*["']\*["']/g, 'medium'],
-    ['CORS open to everyone', /origin\s*:\s*["']\*["']/g, 'low'],
-    ['Plain-http API endpoint', /["']http:\/\/(?!localhost|127\.0\.0\.1|0\.0\.0\.0|www\.w3\.org|schemas\.|example\.)[^"'\s]+\/api[^"'\s]*["']/g, 'low'],
+    ['CORS open to any origin', /Access-Control-Allow-Origin["']?\s*[:,]\s*["']\*["']/g, 'medium'],
+    ['CORS open to any origin', /origin\s*:\s*["']\*["']/g, 'low'],
+    ['Hardcoded JWT secret', /jwt\.sign\([^)]*,\s*["'][^"']{4,}["']/g, 'high'],
+  ];
+  const SLOP_RULES = [
+    ['Chatbot text pasted into code', /As an AI language model|Certainly! Here(?:'s| is)|I hope this helps|Here's the (?:updated|complete|full) code/gi, 'medium'],
+    ['Placeholder left where code should be', /(?:\/\/|#)\s*\.\.\.\s*(?:rest|existing|remaining|other)\b|(?:\/\/|#)\s*(?:TODO|FIXME):?\s*implement|throw new Error\(\s*["']Not implemented|raise NotImplementedError/gi, 'medium'],
+    ['Placeholder value shipped', /your[-_ ]?api[-_ ]?key[-_ ]?here|YOUR_API_KEY_HERE|lorem ipsum|INSERT_.*_HERE/gi, 'low'],
   ];
   const WEIGHT = { high: 18, medium: 6, low: 2 };
 
   function parseRepo(input) {
-    const s = String(input || '').trim().replace(/\.git$/, '').replace(/\/+$/, '');
+    const s = String(input || '').trim().replace(/\.git$/, '').replace(/\/+$/, '').replace(/\/tree\/.*$/, '');
     const m = s.match(/(?:github\.com[/:])?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
-    if (!m) throw new Error('Enter a public repo like owner/repo or https://github.com/owner/repo');
+    if (!m) throw new Error('Enter a public repo as owner/repo or https://github.com/owner/repo');
     return { owner: m[1], repo: m[2] };
   }
-  function mask(v) { return v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-2); }
-  function lineOf(text, idx) { return text.slice(0, idx).split('\n').length; }
-  function isExampleFile(p) { return /(example|sample|template|fixture|mock|test|spec|docs?\/)/i.test(p); }
-
-  async function getJSON(fetchFn, url) {
-    const r = await fetchFn(url, { headers: { Accept: 'application/vnd.github+json' } });
-    if (r.status === 403 || r.status === 429) throw new Error('GitHub rate limit hit (60 requests an hour without sign-in). Try again later.');
-    if (r.status === 404) throw new Error('Repo not found, or it is private. santa.ai only reads public repos.');
-    if (!r.ok) throw new Error('GitHub answered ' + r.status);
-    return r.json();
-  }
+  const mask = (v) => (v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-2));
+  const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
+  const isExample = (p) => /(example|sample|template|fixture|mock|tests?\/|spec|docs?\/|\.md$)/i.test(p);
+  const isTest = (p) => /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]*\.py$/i.test(p);
 
   async function pool(items, n, fn) {
     const out = new Array(items.length); let i = 0;
@@ -87,178 +88,184 @@
     return out;
   }
 
+  // GitHub source: returns {label, branch, paths, pick(list)->files, commits(), fileUrl}
+  function githubSource(input, fetchFn) {
+    const { owner, repo } = parseRepo(input);
+    const getJSON = async (url) => {
+      const r = await fetchFn(url, { headers: { Accept: 'application/vnd.github+json' } });
+      if (r.status === 403 || r.status === 429) throw new Error('GitHub rate limit reached (60 requests an hour without sign-in). Try again later, or run the downloadable skill locally.');
+      if (r.status === 404) throw new Error('Repo not found or private. The web version reads public repos only; the skill can scan private ones locally.');
+      if (!r.ok) throw new Error('GitHub answered ' + r.status);
+      return r.json();
+    };
+    let branch;
+    const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
+    return {
+      label: `${owner}/${repo}`,
+      async load() {
+        const meta = await getJSON(`${GH}/repos/${owner}/${repo}`);
+        branch = meta.default_branch;
+        const tree = await getJSON(`${GH}/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+        const blobs = (tree.tree || []).filter((t) => t.type === 'blob').map((b) => ({ path: b.path, size: b.size || 0 }));
+        return { branch, blobs, truncated: !!tree.truncated, license: !!meta.license };
+      },
+      async read(list) {
+        const texts = await pool(list, 8, async (b) => { const r = await fetchFn(`${RAW}/${owner}/${repo}/${encodeURIComponent(branch)}/${enc(b.path)}`); return r.ok ? r.text() : null; });
+        return list.map((b, i) => ({ path: b.path, text: texts[i] }));
+      },
+      async commits() {
+        try { const c = await getJSON(`${GH}/repos/${owner}/${repo}/commits?per_page=50`); return c.map((x) => ({ message: (x.commit && x.commit.message) || '', url: x.html_url })); } catch (e) { return []; }
+      },
+      fileUrl: (p, line) => `https://github.com/${owner}/${repo}/blob/${branch}/${enc(p)}${line ? '#L' + line : ''}`,
+    };
+  }
+
   async function scan(input, opts = {}) {
-    const fetchFn = opts.fetch || root.fetch.bind(root);
+    const fetchFn = opts.fetch || (root.fetch && root.fetch.bind(root));
+    const src = opts.source || githubSource(input, fetchFn);
     const on = opts.onEvent || (() => {});
     const findings = [];
     const add = (agent, f) => { const x = { agent, ...f }; findings.push(x); on({ type: 'finding', agent, finding: x }); };
+    const count = (id) => findings.filter((f) => f.agent === id).length;
     const start = (id) => on({ type: 'start', agent: id });
-    const done = (id, note) => on({ type: 'done', agent: id, note, count: findings.filter((f) => f.agent === id).length });
+    const done = (id, note) => on({ type: 'done', agent: id, note, count: count(id) });
     const t0 = Date.now();
+    const fileUrl = src.fileUrl;
 
-    // 1 Intake
     start('intake');
-    const { owner, repo } = parseRepo(input);
-    const meta = await getJSON(fetchFn, `${GH}/repos/${owner}/${repo}`);
-    const branch = meta.default_branch;
-    const tree = await getJSON(fetchFn, `${GH}/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
-    const blobs = (tree.tree || []).filter((t) => t.type === 'blob');
-    done('intake', `${blobs.length} files on ${branch}`);
-    const fileUrl = (p, line) => `https://github.com/${owner}/${repo}/blob/${branch}/${p.split('/').map(encodeURIComponent).join('/')}${line ? '#L' + line : ''}`;
-
-    // 2 Triage
-    start('triage');
+    const { branch, blobs, truncated, license } = await src.load();
     const paths = new Set(blobs.map((b) => b.path));
-    const readable = blobs
-      .filter((b) => !SKIP_DIR.test(b.path) && !SKIP_EXT.test(b.path) && READ_EXT.test(b.path) && (b.size || 0) < MAX_SIZE)
-      .sort((a, b) => score(b.path) - score(a.path))
-      .slice(0, MAX_FILES);
-    function score(p) { return (/\.env|config|settings|secret|key|auth|db|api|server/i.test(p) ? 2 : 0) + (/\.(md|txt)$/i.test(p) ? -2 : 0); }
-    const texts = await pool(readable, 8, async (b) => {
-      const r = await fetchFn(`${RAW}/${owner}/${repo}/${encodeURIComponent(branch)}/${b.path.split('/').map(encodeURIComponent).join('/')}`);
-      return r.ok ? r.text() : null;
-    });
-    const files = readable.map((b, i) => ({ path: b.path, text: texts[i] })).filter((f) => typeof f.text === 'string');
-    done('triage', `read ${files.length} of ${blobs.length}${blobs.length > files.length ? ' (skipped vendor, binaries, media)' : ''}`);
+    done('intake', `${blobs.length} files${branch ? ' on ' + branch : ''}${truncated ? ' (tree truncated)' : ''}`);
 
-    // 3 Secrets
+    start('triage');
+    const rank = (p) => (/\.env|config|settings|secret|key|auth|db|api|server|route|controller/i.test(p) ? 2 : 0) + (CODE.test(p) ? 1 : 0) + (/\.(md|txt)$/i.test(p) ? -2 : 0);
+    const readable = blobs.filter((b) => !SKIP_DIR.test(b.path) && !SKIP_EXT.test(b.path) && READ_EXT.test(b.path) && b.size < MAX_SIZE)
+      .sort((a, b) => rank(b.path) - rank(a.path)).slice(0, MAX_FILES);
+    const files = (await src.read(readable)).filter((f) => typeof f.text === 'string');
+    done('triage', `read ${files.length} of ${blobs.length}`);
+
     start('secrets');
-    for (const f of files) {
-      for (const [label, re, sev] of SECRET_RULES) {
-        re.lastIndex = 0; let m;
-        while ((m = re.exec(f.text))) {
-          const val = m[1] || m[0];
-          if (label === 'Hardcoded secret' && PLACEHOLDER.test(m[0])) continue;
-          if (label === 'Private key' && isExampleFile(f.path)) continue;
-          const line = lineOf(f.text, m.index);
-          add('secrets', { sev: isExampleFile(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(val) });
-          if (findings.filter((x) => x.agent === 'secrets').length > 40) break;
-        }
+    for (const f of files) for (const [label, re, sev] of SECRET_RULES) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(f.text))) {
+        if (label === 'Hardcoded secret' && PLACEHOLDER.test(m[0])) continue;
+        if (label === 'Private key' && isExample(f.path)) continue;
+        const line = lineOf(f.text, m.index);
+        add('secrets', { sev: isExample(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(m[1] || m[0]) });
+        if (count('secrets') > 40) break;
       }
     }
     done('secrets');
 
-    // 4 Env leaks
     start('envleak');
     for (const p of paths) {
+      if (SKIP_DIR.test(p)) continue;
       const base = p.split('/').pop();
       if (/^\.env(\..+)?$/.test(base) && !/\.(example|sample|template|dist|defaults)$/i.test(base)) add('envleak', { sev: 'high', title: '.env file committed', path: p, url: fileUrl(p) });
-      else if (/\.(pem|p12|pfx|key)$/i.test(base) && !isExampleFile(p)) add('envleak', { sev: 'high', title: 'Key or certificate file committed', path: p, url: fileUrl(p) });
+      else if (/\.(pem|p12|pfx|key)$/i.test(base) && !isExample(p)) add('envleak', { sev: 'high', title: 'Key or certificate file committed', path: p, url: fileUrl(p) });
       else if (/^(id_rsa|id_ed25519|id_ecdsa)$/.test(base)) add('envleak', { sev: 'high', title: 'SSH private key committed', path: p, url: fileUrl(p) });
-      else if (/^(credentials|service[-_]?account.*)\.json$/i.test(base)) add('envleak', { sev: 'high', title: 'Credentials JSON committed', path: p, url: fileUrl(p) });
+      else if (/^(credentials|service[-_]?account[^/]*)\.json$/i.test(base)) add('envleak', { sev: 'high', title: 'Credentials JSON committed', path: p, url: fileUrl(p) });
     }
     const npmrc = files.find((f) => /(^|\/)\.npmrc$/.test(f.path) && /_authToken\s*=\s*[^$\s]/.test(f.text));
     if (npmrc) add('envleak', { sev: 'high', title: '.npmrc holds an auth token', path: npmrc.path, url: fileUrl(npmrc.path) });
     done('envleak');
 
-    // 5 Dependencies (OSV)
     start('deps');
     const queries = [];
     for (const f of files) {
-      if (/(^|\/)package\.json$/.test(f.path) && !SKIP_DIR.test(f.path)) {
-        try {
-          const j = JSON.parse(f.text);
-          for (const [name, v] of Object.entries({ ...(j.dependencies || {}), ...(j.devDependencies || {}) })) {
-            const ver = String(v).replace(/^[\^~>=<\s]+/, '').split(' ')[0];
-            if (/^\d+\.\d+/.test(ver)) queries.push({ package: { name, ecosystem: 'npm' }, version: ver, _file: f.path });
-          }
-        } catch (e) {}
+      if (/(^|\/)package\.json$/.test(f.path)) {
+        try { const j = JSON.parse(f.text); for (const [name, v] of Object.entries({ ...(j.dependencies || {}), ...(j.devDependencies || {}) })) { const ver = String(v).replace(/^[\^~>=<\s]+/, '').split(' ')[0]; if (/^\d+\.\d+/.test(ver)) queries.push({ package: { name, ecosystem: 'npm' }, version: ver, _file: f.path }); } } catch (e) {}
       }
-      if (/(^|\/)requirements[^/]*\.txt$/.test(f.path)) {
-        for (const ln of f.text.split('\n')) {
-          const m = ln.trim().match(/^([A-Za-z0-9_.\-\[\]]+)==([0-9][^\s;#]*)/);
-          if (m) queries.push({ package: { name: m[1].replace(/\[.*\]/, ''), ecosystem: 'PyPI' }, version: m[2], _file: f.path });
-        }
-      }
+      if (/(^|\/)requirements[^/]*\.txt$/.test(f.path)) for (const ln of f.text.split('\n')) { const m = ln.trim().match(/^([A-Za-z0-9_.\-\[\]]+)==([0-9][^\s;#]*)/); if (m) queries.push({ package: { name: m[1].replace(/\[.*\]/, ''), ecosystem: 'PyPI' }, version: m[2], _file: f.path }); }
     }
-    let depNote = queries.length ? `${queries.length} packages checked` : 'no package.json or pinned requirements found';
-    if (queries.length) {
+    let depNote = queries.length ? `${queries.length} packages checked` : 'no package.json or pinned requirements';
+    if (queries.length && fetchFn) {
       try {
         const q = queries.slice(0, 300);
         const r = await fetchFn('https://api.osv.dev/v1/querybatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries: q.map(({ package: p, version }) => ({ package: p, version })) }) });
         const j = await r.json();
-        (j.results || []).forEach((res, i) => {
-          const vulns = res.vulns || [];
-          if (vulns.length) add('deps', { sev: vulns.length >= 3 ? 'high' : 'medium', title: `${q[i].package.name}@${q[i].version}: ${vulns.length} known vulnerabilit${vulns.length > 1 ? 'ies' : 'y'}`, path: q[i]._file, url: `https://osv.dev/list?ecosystem=${q[i].package.ecosystem}&q=${encodeURIComponent(q[i].package.name)}`, detail: vulns.slice(0, 3).map((v) => v.id).join(', ') });
-        });
-      } catch (e) { depNote = 'OSV lookup failed, dependencies not checked'; }
+        (j.results || []).forEach((res, i) => { const v = res.vulns || []; if (v.length) add('deps', { sev: v.length >= 3 ? 'high' : 'medium', title: `${q[i].package.name}@${q[i].version}: ${v.length} known vulnerabilit${v.length > 1 ? 'ies' : 'y'}`, path: q[i]._file, url: `https://osv.dev/list?ecosystem=${q[i].package.ecosystem}&q=${encodeURIComponent(q[i].package.name)}`, detail: v.slice(0, 3).map((x) => x.id).join(', ') }); });
+      } catch (e) { depNote = 'OSV unreachable, packages not checked'; }
     }
     done('deps', depNote);
 
-    // 6 Injection
-    start('inject');
-    for (const f of files) for (const [label, re, sev, ext] of INJECT_RULES) {
-      if (!ext.test(f.path)) continue;
-      re.lastIndex = 0; let m, n = 0;
-      while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add('inject', { sev: isExampleFile(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line) }); }
-    }
-    done('inject');
+    const runRules = (agent, rules, withExt) => {
+      for (const f of files) for (const rule of rules) {
+        const [label, re, sev, ext, needs] = rule;
+        if (withExt && !ext.test(f.path)) continue;
+        if (needs && !needs.test(f.text)) continue;
+        if (!withExt && agent === 'slop' && (isExample(f.path) || !CODE.test(f.path))) continue;
+        re.lastIndex = 0; let m, n = 0;
+        while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add(agent, { sev: isExample(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line) }); }
+      }
+    };
+    start('inject'); runRules('inject', INJECT_RULES, true); done('inject');
+    start('config'); runRules('config', CONFIG_RULES, false); done('config');
 
-    // 7 Config
-    start('config');
-    for (const f of files) for (const [label, re, sev] of CONFIG_RULES) {
-      re.lastIndex = 0; let m, n = 0;
-      while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add('config', { sev: isExampleFile(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line) }); }
-    }
-    done('config');
+    start('structure');
+    const code = files.filter((f) => CODE.test(f.path) && !isTest(f.path));
+    const allCode = [...paths].filter((p) => CODE.test(p) && !SKIP_DIR.test(p));
+    if (allCode.length >= 5 && ![...paths].some(isTest)) add('structure', { sev: 'medium', title: `No tests found for ${allCode.length} code files` });
+    if (allCode.length >= 5 && ![...paths].some((p) => /^\.github\/workflows\/|^\.gitlab-ci\.yml$|^\.circleci\//.test(p))) add('structure', { sev: 'low', title: 'No CI pipeline (nothing runs checks on each push)' });
+    let big = 0;
+    for (const f of code) { const n = f.text.split('\n').length; if (n > 800 && big++ < 5) add('structure', { sev: n > 2000 ? 'medium' : 'low', title: `${n.toLocaleString('en-US')}-line file`, path: f.path, url: fileUrl(f.path), detail: 'hard to review and test' }); }
+    const rootCode = allCode.filter((p) => !p.includes('/')).length;
+    if (rootCode > 20) add('structure', { sev: 'low', title: `${rootCode} code files dumped in the root folder` });
+    const seen = new Map(); let dup = 0;
+    for (const f of code) { if (f.text.length < 600) continue; const k = f.text.length + ':' + f.text.slice(0, 200) + f.text.slice(-200); if (seen.has(k) && dup++ < 5) add('structure', { sev: 'low', title: 'Duplicate file', path: f.path, url: fileUrl(f.path), detail: 'same as ' + seen.get(k) }); else seen.set(k, f.path); }
+    done('structure', `${allCode.length} code files`);
 
-    // 8 Lockfile
-    start('lockfile');
-    const pkgDirs = [...paths].filter((p) => /(^|\/)package\.json$/.test(p) && !SKIP_DIR.test(p)).map((p) => p.replace(/package\.json$/, ''));
-    for (const d of pkgDirs) {
-      const has = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock'].some((l) => paths.has(d + l));
-      const pkg = files.find((f) => f.path === d + 'package.json');
-      let deps = 0; try { const j = JSON.parse(pkg.text); deps = Object.keys({ ...(j.dependencies || {}), ...(j.devDependencies || {}) }).length; } catch (e) {}
-      if (!has && deps) add('lockfile', { sev: 'low', title: 'No lockfile next to package.json', path: d + 'package.json', url: fileUrl(d + 'package.json') });
-    }
-    done('lockfile', pkgDirs.length ? `${pkgDirs.length} package.json checked` : 'no Node packages');
+    start('slop');
+    runRules('slop', SLOP_RULES, false);
+    const backups = [...paths].filter((p) => !SKIP_DIR.test(p) && !SKIP_EXT.test(p) && /(\s(copy|\(\d+\))|[_-](old|backup|bak|final|copy)|\.bak|\.orig)(\.[a-z0-9]+)?$/i.test(p));
+    backups.slice(0, 5).forEach((p) => add('slop', { sev: 'low', title: 'Backup or copy file committed', path: p, url: fileUrl(p) }));
+    let logs = 0, todos = 0;
+    for (const f of code) { logs += (f.text.match(/console\.log\(|^\s*print\(/gm) || []).length; todos += (f.text.match(/\b(TODO|FIXME|HACK|XXX)\b/g) || []).length; }
+    if (logs > 25) add('slop', { sev: 'low', title: `${logs} debug print statements left in code` });
+    if (todos > 25) add('slop', { sev: 'low', title: `${todos} TODO/FIXME markers` });
+    done('slop');
 
-    // 9 Hygiene
     start('hygiene');
-    const top = new Set([...paths].filter((p) => !p.includes('/') || p.startsWith('.github/')).map((p) => p.toLowerCase()));
-    const has = (re) => [...top].some((p) => re.test(p));
+    const top = [...paths].filter((p) => !p.includes('/') || p.startsWith('.github/')).map((p) => p.toLowerCase());
+    const has = (re) => top.some((p) => re.test(p));
     if (!has(/^readme/)) add('hygiene', { sev: 'low', title: 'No README' });
-    if (!has(/^(license|licence|copying)/) && !meta.license) add('hygiene', { sev: 'low', title: 'No LICENSE' });
-    if (!has(/(^|\/)security(\.md)?$/)) add('hygiene', { sev: 'low', title: 'No SECURITY.md (how to report a vulnerability)' });
+    if (!has(/^(license|licence|copying)/) && !license) add('hygiene', { sev: 'low', title: 'No LICENSE' });
+    if (!has(/(^|\/)security(\.md)?$/)) add('hygiene', { sev: 'low', title: 'No SECURITY.md (no way to report a vulnerability)' });
     const gi = files.find((f) => f.path === '.gitignore');
     if (!paths.has('.gitignore')) add('hygiene', { sev: 'low', title: 'No .gitignore' });
-    else if (gi && !/\.env/.test(gi.text)) add('hygiene', { sev: 'low', title: '.gitignore does not ignore .env files', path: '.gitignore', url: fileUrl('.gitignore') });
+    else if (gi && !/\.env/.test(gi.text)) add('hygiene', { sev: 'low', title: '.gitignore does not exclude .env files', path: '.gitignore', url: fileUrl('.gitignore') });
+    for (const p of [...paths].filter((x) => /(^|\/)package\.json$/.test(x) && !SKIP_DIR.test(x))) {
+      const d = p.replace(/package\.json$/, '');
+      if (!['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock'].some((l) => paths.has(d + l))) add('hygiene', { sev: 'low', title: 'No lockfile, so dependency versions can drift', path: p, url: fileUrl(p) });
+    }
     done('hygiene');
 
-    // 10 History
     start('history');
-    let commits = [];
-    try { commits = await getJSON(fetchFn, `${GH}/repos/${owner}/${repo}/commits?per_page=50`); } catch (e) {}
-    const lateNight = [];
+    const commits = await src.commits();
     for (const c of commits) {
-      const msg = (c.commit && c.commit.message || '').split('\n')[0];
-      if (/\b(remove|delete|revoke|rotate|hide|oops)\b.*\b(key|secret|token|password|credential|\.env)s?\b/i.test(msg)) add('history', { sev: 'medium', title: 'A secret was "removed" in a commit, so it may still be in git history', url: c.html_url, detail: msg.slice(0, 80) });
-      const d = c.commit && c.commit.author && c.commit.author.date; if (d) { const h = new Date(d).getUTCHours(); if (h >= 7 && h <= 10) lateNight.push(c); }
+      const msg = c.message.split('\n')[0];
+      if (/\b(remove|delete|revoke|rotate|hide|oops)\b.*\b(key|secret|token|password|credential|\.env)s?\b/i.test(msg)) add('history', { sev: 'medium', title: 'Secret "removed" in a commit, so it is likely still in git history', url: c.url, detail: msg.slice(0, 90) });
     }
-    done('history', commits.length ? `${commits.length} commits read${lateNight.length ? `, ${lateNight.length} after midnight US time (Santa saw)` : ''}` : 'commits unavailable');
+    done('history', commits.length ? `${commits.length} recent commits read` : 'commit history unavailable');
 
-    // 11 Score
-    start('score');
-    let pts = 100; const caps = { high: 0, medium: 0, low: 0 };
-    for (const f of findings) { caps[f.sev]++; }
-    pts -= Math.min(caps.high * WEIGHT.high, 72) + Math.min(caps.medium * WEIGHT.medium, 36) + Math.min(caps.low * WEIGHT.low, 16);
-    pts = Math.max(0, Math.round(pts));
-    done('score', `${pts}/100 · ${caps.high} high, ${caps.medium} medium, ${caps.low} low`);
-
-    // 12 Santa
-    start('santa');
-    const verdict = caps.high ? 'NAUGHTY' : pts >= 80 ? 'NICE' : pts >= 55 ? 'NICE-ISH' : 'NAUGHTY';
+    start('verdict');
+    const counts = { high: 0, medium: 0, low: 0 }; const by = { Security: 0, Structure: 0 };
+    const unitOf = Object.fromEntries(AGENTS.map((a) => [a.id, a.unit]));
+    for (const f of findings) { counts[f.sev]++; if (by[unitOf[f.agent]] !== undefined) by[unitOf[f.agent]]++; }
+    let score = 100 - (Math.min(counts.high * WEIGHT.high, 72) + Math.min(counts.medium * WEIGHT.medium, 36) + Math.min(counts.low * WEIGHT.low, 16));
+    score = Math.max(0, Math.round(score));
+    const verdict = counts.high ? 'NAUGHTY' : score >= 80 ? 'NICE' : score >= 55 ? 'ON NOTICE' : 'NAUGHTY';
     const line = {
-      NICE: 'Clean repo. Santa is adding a bonus present.',
-      'NICE-ISH': 'Mostly good. A little coal for the low-hanging fixes.',
-      NAUGHTY: caps.high ? 'Santa found something that should never be in a repo. Coal, and rotate those keys.' : 'Too many warnings. Coal this year, but there is time before next Christmas.',
+      NICE: 'Cleared. No high-risk findings.',
+      'ON NOTICE': 'No critical exposure, but fixable issues. Address them before the next release.',
+      NAUGHTY: counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
     }[verdict];
-    done('santa', verdict);
-    const result = { owner, repo, branch, stars: meta.stargazers_count, filesTotal: blobs.length, filesRead: files.length, findings, counts: caps, score: pts, verdict, line, ms: Date.now() - t0 };
+    done('verdict', `${verdict} · ${score}/100`);
+    const result = { label: src.label, branch, filesTotal: blobs.length, filesRead: files.length, findings, counts, byUnit: by, score, verdict, line, ms: Date.now() - t0 };
     on({ type: 'result', result });
     return result;
   }
 
-  const api = { AGENTS, scan, parseRepo, mask };
+  const api = { AGENTS, scan, parseRepo, mask, githubSource, READ_EXT, SKIP_DIR, SKIP_EXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SantaAI = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
