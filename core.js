@@ -1,4 +1,4 @@
-// Slop or Ship core: 12 agents assess a repo for security risk and AI slop.
+// Slop or Ship core: 12 rule-based scanners assess a repo for security risk and AI slop.
 // Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
 (function (root) {
   const GH = 'https://api.github.com';
@@ -77,6 +77,7 @@
   }
   const mask = (v) => (v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-2));
   const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
+  const snip = (text, line, hide) => { let l = (text.split('\n')[line - 1] || '').trim(); if (hide) l = l.split(hide).join(mask(hide)); return l.length > 140 ? l.slice(0, 137) + '…' : l; };
   const isExample = (p) => /(example|sample|template|fixture|mock|tests?\/|spec|docs?\/|\.md$)/i.test(p);
   const isTest = (p) => /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]*\.py$/i.test(p);
 
@@ -142,6 +143,7 @@
     const readable = blobs.filter((b) => !SKIP_DIR.test(b.path) && !SKIP_EXT.test(b.path) && READ_EXT.test(b.path) && b.size < MAX_SIZE)
       .sort((a, b) => rank(b.path) - rank(a.path)).slice(0, MAX_FILES);
     const files = (await src.read(readable)).filter((f) => typeof f.text === 'string');
+    on({ type: 'files', paths: files.map((f) => f.path) });
     done('triage', `read ${files.length} of ${blobs.length}`);
 
     start('secrets');
@@ -151,7 +153,7 @@
         if (label === 'Hardcoded secret' && PLACEHOLDER.test(m[0])) continue;
         if (label === 'Private key' && isExample(f.path)) continue;
         const line = lineOf(f.text, m.index);
-        add('secrets', { sev: isExample(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(m[1] || m[0]) });
+        add('secrets', { sev: isExample(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(m[1] || m[0]), snippet: label === 'Private key' ? '-----BEGIN PRIVATE KEY----- …' : snip(f.text, line, m[1] || m[0]) });
         if (count('secrets') > 40) break;
       }
     }
@@ -196,7 +198,7 @@
         if (needs && !needs.test(f.text)) continue;
         if (!withExt && agent === 'slop' && (isExample(f.path) || !CODE.test(f.path))) continue;
         re.lastIndex = 0; let m, n = 0;
-        while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add(agent, { sev: isExample(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line) }); }
+        while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add(agent, { sev: isExample(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), snippet: snip(f.text, line) }); }
       }
     };
     start('inject'); runRules('inject', INJECT_RULES, true); done('inject');

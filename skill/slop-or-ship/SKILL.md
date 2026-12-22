@@ -5,7 +5,7 @@ description: Run a security and code-quality threat assessment on a repo. Use wh
 
 # Slop or Ship: repo threat assessment
 
-12 agents check a repo and return a verdict: SHIP, DRY DOCK or SLOP.
+12 rule-based scanners check a repo, then you (the agent) review the findings with the user. Verdict: SHIP, DRY DOCK or SLOP.
 
 ## Run it
 1. Work out the target: a local folder (default: the current repo) or a public GitHub repo as `owner/repo`.
