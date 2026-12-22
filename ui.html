@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Repo Recon: repo threat assessment</title>
-<meta name="description" content="Is your repo safe to ship? 12 agents check any public GitHub repo for security holes and AI slop in seconds. Free, runs in your browser. Download the Claude skill to scan private code.">
+<title>Slop or Ship: repo threat assessment</title>
+<meta name="description" content="Slop or ship? 12 agents check any public GitHub repo for security holes and AI slop in seconds. Free, runs in your browser. Download the Claude skill to scan private code.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,7 @@ a{color:var(--orange)}
 </style>
 </head>
 <body>
-<div class="bar"><span>REPO RECON // THREAT ASSESSMENT</span><span>NO BRAINER AI</span></div>
+<div class="bar"><span>SLOP OR SHIP // REPO THREAT ASSESSMENT</span><span>NO BRAINER AI</span></div>
 
 <style>
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center;padding:44px 0 26px}
@@ -48,7 +48,7 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 <div class="wrap">
 <section class="hero">
   <div>
-    <h1>Safe to ship,<br>or <em>slop?</em></h1>
+    <h1>Slop<br>or <em>ship?</em></h1>
     <p class="lede">A threat assessment for your code. 12 agents check a public GitHub repo for security holes and AI slop: leaked keys, vulnerable packages, injection risks, placeholder code and missing tests.</p>
     <form id="f"><input id="q" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="Public GitHub repo"><button id="go" type="submit">Assess</button></form>
     <div class="ex">Try an intentionally vulnerable training app: <button data-r="OWASP/NodeGoat">OWASP/NodeGoat</button> · <button data-r="juice-shop/juice-shop">juice-shop</button> · <button data-r="digininja/DVWA">DVWA</button></div>
@@ -75,7 +75,7 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 .ag .c{font:600 13px var(--mono);text-align:right;min-width:24px}
 .as{padding:20px}
 .v{font:400 84px/.9 var(--disp);letter-spacing:.02em;color:var(--muted)}
-.v.CLEARED{color:var(--green)}.v.AT{color:var(--red)}.v.REVIEW{color:var(--amber)}
+.v.SHIP{color:var(--green)}.v.SLOP{color:var(--red)}.v.DRY{color:var(--amber)}
 .vm{font:13px var(--mono);color:var(--muted);margin-top:8px}.vl{font-size:18px;margin:12px 0 16px}
 .meter{height:10px;background:#0f181e;border:1px solid var(--line)}.meter i{display:block;height:100%;width:0;background:var(--orange);transition:width .8s}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
@@ -108,17 +108,17 @@ footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font:12
   <div>
     <h2>Private code? Run it locally.</h2>
     <p>Download the Claude skill and your agent runs the same 12 checks on any folder on your machine, private repos included. Your code never leaves your computer; only package names go to OSV.dev for the vulnerability lookup.</p>
-    <a class="btn" href="repo-recon-skill.zip" download>Download the skill</a>
+    <a class="btn" href="slop-or-ship-skill.zip" download>Download the skill</a>
   </div>
   <div>
 <pre><span class="k"># ask your agent</span>
-"Run repo recon on this repo"
+"Slop or ship this repo"
 
 <span class="k"># or run it yourself (Node 18+)</span>
-node repo-recon/scripts/recon.mjs ./my-repo
-node repo-recon/scripts/recon.mjs owner/repo --json
+node slop-or-ship/scripts/slop-or-ship.mjs ./my-repo
+node slop-or-ship/scripts/slop-or-ship.mjs owner/repo --json
 
-<span class="k"># in CI: exits 1 when the verdict is AT RISK</span></pre>
+<span class="k"># in CI: exits 1 when the verdict is SLOP</span></pre>
   </div>
 </section>
 
@@ -137,7 +137,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function drawAgents(){
   let unit='',h='';
-  for(const a of RepoRecon.AGENTS){
+  for(const a of SlopOrShip.AGENTS){
     if(a.unit!==unit){unit=a.unit;h+=`<div class="unit">${unit.toUpperCase()}</div>`}
     h+=`<div class="ag" id="a-${a.id}"><div class="led"></div><div><b>${a.name}</b><div class="j">${a.job}</div><div class="n"></div></div><div class="c"></div></div>`;
   }
@@ -158,13 +158,13 @@ async function run(repo){
   $('#as').innerHTML='<p class="idle">Units deployed…</p>';$('#vmeta').textContent='';
   const t0=performance.now();clearInterval(timer);timer=setInterval(()=>$('#clock').textContent=((performance.now()-t0)/1000).toFixed(1).padStart(4,'0')+'s',100);
   try{
-    const {owner,repo:r}=RepoRecon.parseRepo(repo);
+    const {owner,repo:r}=SlopOrShip.parseRepo(repo);
     try{history.replaceState(null,'','?repo='+encodeURIComponent(owner+'/'+r))}catch(e){}
-    const res=await RepoRecon.scan(repo,{onEvent:ev=>{
+    const res=await SlopOrShip.scan(repo,{onEvent:ev=>{
       if(ev.type==='finding')blip(ev.finding.sev);
       const el=$('#a-'+ev.agent);if(!el)return;
       if(ev.type==='start')el.className='ag run';
-      if(ev.type==='done'){el.className='ag '+(ev.count||(ev.agent==='verdict'&&!/^CLEARED/.test(ev.note||''))?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
+      if(ev.type==='done'){el.className='ag '+(ev.count||(ev.agent==='verdict'&&!/^SHIP/.test(ev.note||''))?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
     }});
     show(res);$('#rlabel').textContent=res.verdict;
   }catch(e){
@@ -190,7 +190,7 @@ function show(r){
   if(list.length>60)h+=`<p class="idle">+ ${list.length-60} more. Run the skill with --json for the full list.</p>`;
   h+=`<div class="acts"><button id="cp">Copy result</button><a class="btn ghost" href="https://the-no-brainer.com" style="font-size:18px;padding:8px 16px">Get help fixing it</a></div>`;
   $('#as').innerHTML=h;requestAnimationFrame(()=>$('#mt').style.width=r.score+'%');
-  $('#cp').onclick=()=>{const t=`Repo Recon: ${r.label} is ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>{})};
+  $('#cp').onclick=()=>{const t=`Slop or Ship: ${r.label} is ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>{})};
 }
 const pre=new URLSearchParams(location.search).get('repo');if(pre){$('#q').value=pre;run(pre)}
 }

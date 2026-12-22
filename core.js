@@ -1,4 +1,4 @@
-// Repo Recon core: 12 agents assess a repo for security risk and AI slop.
+// Slop or Ship core: 12 agents assess a repo for security risk and AI slop.
 // Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
 (function (root) {
   const GH = 'https://api.github.com';
@@ -254,11 +254,11 @@
     for (const f of findings) { counts[f.sev]++; if (by[unitOf[f.agent]] !== undefined) by[unitOf[f.agent]]++; }
     let score = 100 - (Math.min(counts.high * WEIGHT.high, 72) + Math.min(counts.medium * WEIGHT.medium, 36) + Math.min(counts.low * WEIGHT.low, 16));
     score = Math.max(0, Math.round(score));
-    const verdict = counts.high ? 'AT RISK' : score >= 80 ? 'CLEARED' : score >= 55 ? 'REVIEW' : 'AT RISK';
+    const verdict = counts.high ? 'SLOP' : score >= 80 ? 'SHIP' : score >= 55 ? 'DRY DOCK' : 'SLOP';
     const line = {
-      CLEARED: 'No high-risk findings. Clear to ship.',
-      REVIEW: 'No critical exposure, but fixable issues. Address them before the next release.',
-      'AT RISK': counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
+      SHIP: 'No high-risk findings. Clear to ship.',
+      'DRY DOCK': 'No critical exposure, but fixable issues. Address them before the next release.',
+      SLOP: counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
     }[verdict];
     done('verdict', `${verdict} · ${score}/100`);
     const result = { label: src.label, branch, filesTotal: blobs.length, filesRead: files.length, findings, counts, byUnit: by, score, verdict, line, ms: Date.now() - t0 };
@@ -267,5 +267,5 @@
   }
 
   const api = { AGENTS, scan, parseRepo, mask, githubSource, READ_EXT, SKIP_DIR, SKIP_EXT };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RepoRecon = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SlopOrShip = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

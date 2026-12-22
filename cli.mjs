@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Repo Recon CLI. Usage:
-//   node recon.mjs <path-to-local-repo>      scan a folder (private repos too, nothing leaves your machine except package names sent to OSV)
-//   node recon.mjs owner/repo                scan a public GitHub repo
+// Slop or Ship CLI. Usage:
+//   node slop-or-ship.mjs <path-to-local-repo>      scan a folder (private repos too, nothing leaves your machine except package names sent to OSV)
+//   node slop-or-ship.mjs owner/repo                scan a public GitHub repo
 //   add --json for machine-readable output
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,12 +41,12 @@ const isLocal = fs.existsSync(target) && fs.statSync(target).isDirectory();
 const source = isLocal ? localSource(target) : undefined;
 const res = await S.scan(target, { source, fetch: globalThis.fetch, onEvent: (e) => {
   if (!json && e.type === 'done') { const a = S.AGENTS.find((x) => x.id === e.agent); process.stderr.write(`  ${e.count ? '■' : '□'} ${a.name.padEnd(15)} ${e.count ? e.count + ' finding' + (e.count > 1 ? 's' : '') : 'clear'}${e.note ? '  · ' + e.note : ''}\n`); }
-} }).catch((e) => { console.error('repo-recon: ' + e.message); process.exit(2); });
+} }).catch((e) => { console.error('slop-or-ship: ' + e.message); process.exit(2); });
 
-if (json) { console.log(JSON.stringify(res, null, 2)); process.exit(res.verdict === 'AT RISK' ? 1 : 0); }
+if (json) { console.log(JSON.stringify(res, null, 2)); process.exit(res.verdict === 'SLOP' ? 1 : 0); }
 const order = { high: 0, medium: 1, low: 2 };
 console.log(`\n  ${res.verdict}  ·  ${res.label}  ·  ${res.score}/100  ·  ${res.counts.high} high, ${res.counts.medium} medium, ${res.counts.low} low  ·  ${(res.ms / 1000).toFixed(1)}s`);
 console.log(`  ${res.line}\n`);
 for (const f of [...res.findings].sort((a, b) => order[a.sev] - order[b.sev]).slice(0, 50)) console.log(`  [${f.sev.toUpperCase().padEnd(6)}] ${f.title}${f.path ? '  ' + f.path + (f.line ? ':' + f.line : '') : ''}${f.detail ? '  (' + f.detail + ')' : ''}`);
 if (res.findings.length > 50) console.log(`  … ${res.findings.length - 50} more (use --json for all)`);
-process.exit(res.verdict === 'AT RISK' ? 1 : 0);
+process.exit(res.verdict === 'SLOP' ? 1 : 0);
