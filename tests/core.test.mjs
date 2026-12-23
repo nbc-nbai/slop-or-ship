@@ -113,6 +113,6 @@ test('CLI: gitignored .env is not "committed"; bad paths fail locally; it ships 
   assert.equal(JSON.parse(run(ROOT, '--json').stdout).verdict, 'SHIP');
 });
 test('the download matches the source', () => {
-  for (const f of ['SKILL.md', 'references/investigate.md', 'references/challenge.md', 'scripts/core.js', 'scripts/review.mjs', 'scripts/slop-or-ship.mjs', 'scripts/package.json'])
+  for (const f of ['LICENSE', 'SKILL.md', 'references/investigate.md', 'references/challenge.md', 'scripts/core.js', 'scripts/review.mjs', 'scripts/slop-or-ship.mjs', 'scripts/package.json'])
     assert.equal(execFileSync('unzip', ['-p', path.join(ROOT, 'slop-or-ship-skill.zip'), 'slop-or-ship/' + f], { encoding: 'utf8' }), fs.readFileSync(path.join(ROOT, 'skill/slop-or-ship', f), 'utf8'), f + ': run npm run build');
 });

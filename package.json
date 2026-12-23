@@ -2,6 +2,7 @@
   "name": "slop-or-ship",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Repo checker: 12 rule-based scanners, plus an agentic AI review as a Claude skill",
   "engines": { "node": ">=18" },
   "scripts": {

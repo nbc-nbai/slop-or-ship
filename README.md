@@ -25,3 +25,6 @@ A finding means "go look", not proof, and this is not a full audit. Rules cover 
 
 ## Work on it
 `skill/slop-or-ship/scripts/core.js` is the only copy of the scanners; the page loads it directly. After changing the skill: `npm run build && npm test`. Deploy: any static host, publish directory `.`.
+
+## License
+MIT. See `LICENSE`.
