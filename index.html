@@ -42,6 +42,8 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 .scene .gauge{position:absolute;right:14px;top:12px;font:600 12px var(--mono);letter-spacing:.1em;color:var(--muted)}
 #ship{transform-box:view-box;transform-origin:200px 175px;transition:transform 1.2s cubic-bezier(.3,.7,.4,1)}
 #ship.SHIP{transform:translate(18px,-4px)}
+#ship.UNCHARTED{transform:translate(6px,0);opacity:.55}
+.fog{opacity:0;transition:opacity 1.6s}.fogged .fog{opacity:1}
 #ship.DRY{transform:translateY(16px) rotate(-5deg)}
 #ship.SLOP{transform:translate(-10px,150px) rotate(14deg);transition:transform 3.2s cubic-bezier(.55,0,.8,.4) .9s}
 .bob{animation:bob 4s ease-in-out infinite;transform-box:view-box;transform-origin:200px 175px}
@@ -62,7 +64,7 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 <section class="hero">
   <div>
     <h1>Slop<br>or <em>ship?</em></h1>
-    <p class="lede">A threat assessment for your code. 12 scanners check a public GitHub repo for security holes and AI slop: leaked keys, vulnerable packages, injection risks, placeholder code and missing tests.</p>
+    <p class="lede">A threat assessment for your code. 12 scanners check a public GitHub repo for security holes and slop: leaked keys, injection risks, invented packages, swallowed errors and tests that check nothing. If it can't see enough, it says so.</p>
     <form id="f"><input id="q" placeholder="github.com/owner/repo" autocomplete="off" spellcheck="false" aria-label="Public GitHub repo"><button id="go" type="submit">Inspect</button></form>
     <div class="ex">Try an intentionally vulnerable training app: <button data-r="OWASP/NodeGoat">OWASP/NodeGoat</button> · <button data-r="juice-shop/juice-shop">juice-shop</button> · <button data-r="digininja/DVWA">DVWA</button></div>
     <div class="err" id="err" role="alert"></div>
@@ -90,6 +92,8 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
       </g></g>
       <g fill="#9cc3d6"><circle class="bub" cx="190" cy="230" r="3"/><circle class="bub" cx="215" cy="240" r="2" style="animation-delay:.6s"/><circle class="bub" cx="170" cy="245" r="2.5" style="animation-delay:1.2s"/></g>
       <path class="wave" d="M0 194 q20 -6 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V260 H0z" fill="#16303d" opacity=".82"/>
+      <defs><linearGradient id="mist" x1="0" x2="1"><stop offset="0" stop-color="#9fbcd0" stop-opacity="0"/><stop offset=".5" stop-color="#9fbcd0" stop-opacity=".5"/><stop offset="1" stop-color="#9fbcd0" stop-opacity="0"/></linearGradient></defs>
+      <g class="fog" fill="url(#mist)"><rect x="-20" y="84" width="330" height="26" rx="13"/><rect x="90" y="112" width="340" height="30" rx="15"/><rect x="-40" y="144" width="380" height="28" rx="14"/><rect x="60" y="172" width="360" height="22" rx="11"/></g>
     </svg>
   </div>
 </section>
@@ -115,8 +119,9 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 .ag .c{font:600 13px var(--mono);text-align:right;min-width:24px}
 .as{padding:20px}
 .v{font:400 96px/.88 var(--disp);letter-spacing:.02em;color:var(--muted)}
-.v.SHIP{color:var(--green)}.v.SLOP{color:var(--red)}.v.DRY{color:var(--amber)}
+.v.SHIP{color:var(--green)}.v.SLOP{color:var(--red)}.v.DRY{color:var(--amber)}.v.UNCHARTED{color:#9fbcd0;font-size:78px}
 .vm{font:13px var(--mono);color:var(--muted);margin-top:8px}.vl{font-size:18px;margin:12px 0 16px}
+.gaps{margin:-6px 0 16px;padding-left:18px;font:13px/1.6 var(--mono);color:#9fbcd0}
 .meter{height:10px;background:#0f181e;border:1px solid var(--line)}.meter i{display:block;height:100%;width:0;background:var(--orange);transition:width .8s}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 6px}
 .split div{background:var(--panel-2);padding:10px 12px;font:12px var(--mono);color:var(--muted)}.split strong{display:block;font:400 34px/1 var(--disp);color:var(--text)}
@@ -125,7 +130,7 @@ button:hover,.btn:hover{background:#f07c42}button:disabled{opacity:.55;cursor:wa
 .sv.high{background:var(--red);color:#fff}.sv.medium{background:var(--amber);color:#111}.sv.low{background:#33444f;color:#cfd6da}
 .fi .t{font-weight:500}.fi .p{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
 .fi code{display:block;font:12px var(--mono);background:#0a1015;color:#cfd6da;padding:4px 8px;margin-top:4px;overflow-x:auto;white-space:pre}
-.idle{color:var(--muted)}
+.idle,.rule{color:var(--muted)}.rule{font-size:14px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.acts button,.acts .btn{font-size:18px;padding:8px 16px}.acts .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 </style>
 <section class="grid">
@@ -148,318 +153,45 @@ pre .k{color:var(--orange)}
 .notes h3{font:400 24px var(--disp);color:var(--text);margin:0 0 6px;letter-spacing:.03em}
 footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);font:12px var(--mono);color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 </style>
-<section class="private">
+<section class="private" id="agent">
   <div>
-    <h2>Private code? Run it locally.</h2>
-    <p>Download the Claude skill: your agent runs the same 12 scanners on any folder on your machine, private repos included, then reviews the findings with you and offers fixes. Your code never leaves your computer; only package names go to OSV.dev for the vulnerability lookup.</p>
+    <h2>Rules find it. An agent investigates it.</h2>
+    <p>This page only runs rules. The free Claude skill adds the AI: your agent runs the same 12 scanners on any folder, then opens the riskiest files, traces whether each problem is real, throws out false alarms and looks for what rules miss. A second pass tries to prove every serious finding wrong. Every claim it makes must quote the code, and the quote is checked against the file.</p>
     <a class="btn" href="slop-or-ship-skill.zip" download>Download the skill</a>
   </div>
   <div>
-<pre><span class="k"># ask your agent</span>
+<pre><span class="k"># AI review, in Claude</span>
 "Slop or ship this repo"
 
-<span class="k"># or run it yourself (Node 18+)</span>
+<span class="k"># rules only, no AI (Node 18+)</span>
 node slop-or-ship/scripts/slop-or-ship.mjs ./my-repo
 node slop-or-ship/scripts/slop-or-ship.mjs owner/repo --json
 
-<span class="k"># in CI: exits 1 when the verdict is SLOP</span></pre>
+<span class="k"># in CI: exits 1 on SLOP, 3 on UNCHARTED</span></pre>
   </div>
 </section>
 
 <section class="notes">
-  <div><h3>What it checks</h3>Hardcoded keys and tokens, committed .env and key files, vulnerable packages (OSV.dev), eval and shell injection, SQL built from strings, TLS disabled, open CORS. Then the slop: placeholder code, pasted chatbot text, no tests, 2,000-line files, backup files, debug prints.</div>
-  <div><h3>What it isn't</h3>A full security audit, or an AI reading your code. The 12 scanners are pattern rules over up to 250 files, so expect some false positives. A finding means "go look", not proof. If a real key turns up, rotate it: deleting the file leaves it in git history.</div>
-  <div><h3>How it works</h3>One HTML file, no server. Your browser reads the repo through GitHub's public API, checks packages against OSV.dev and scores everything locally. Each scan uses 3 GitHub requests; GitHub allows 60 an hour without sign-in.</div>
+  <div><h3>The four calls</h3><b>SHIP</b>: nothing serious in what we read. <b>DRY DOCK</b>: fixable problems. <b>SLOP</b>: an exposed secret, or too many problems. <b>UNCHARTED</b>: we don't know. Too little of the code could be read, or a check failed.</div>
+  <div><h3>What it isn't</h3>A full security audit, or proof that AI wrote something. It scores symptoms, whoever typed them. Rules cover JavaScript, TypeScript and Python best, and read up to 250 files here. A finding means "go look". If a real key turns up, rotate it: deleting the file leaves it in git history.</div>
+  <div><h3>Where your code goes</h3>On this page: nowhere. Your browser reads the public repo from GitHub, and sends package names to OSV.dev and npm. With the skill, the rules run on your machine, but the AI review sends the files it opens to Claude, under your own account.</div>
 </section>
-<footer><span>Built by No Brainer AI · <a href="https://the-no-brainer.com">the-no-brainer.com</a> · <a href="https://github.com/nbc-nbai/slop-or-ship">source on GitHub</a></span><span>Public repos on the web · private repos with the skill</span></footer>
+<footer><span>Built by No Brainer AI · <a href="https://the-no-brainer.com">the-no-brainer.com</a> · <a href="https://github.com/nbc-nbai/slop-or-ship">source on GitHub</a></span><span>Rules on the web · AI review with the skill</span></footer>
 </div>
 
-<script>// Slop or Ship core: 12 rule-based scanners assess a repo for security risk and AI slop.
-// Works in the browser (GitHub source) and in Node 18+ (GitHub or local folder source, see cli.mjs).
-(function (root) {
-  const GH = 'https://api.github.com';
-  const RAW = 'https://raw.githubusercontent.com';
-  const SKIP_DIR = /(^|\/)(node_modules|vendor|dist|build|out|\.next|\.nuxt|\.git|coverage|__pycache__|\.venv|venv|env|site-packages|target|bin|obj)\//;
-  const SKIP_EXT = /\.(png|jpe?g|gif|webp|ico|svg|mp4|mov|webm|mp3|wav|woff2?|ttf|otf|eot|pdf|zip|gz|tar|lock|map|min\.js|min\.css|wasm|onnx|bin|exe|dll|so|dylib|psd|heic|pyc|class|jar)$/i;
-  const READ_EXT = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|sh|bash|yml|yaml|json|toml|ini|cfg|conf|env|tf|html|vue|svelte|sql|properties|xml|txt|md|pem|key)$|(^|\/)(\.env[^/]*|Dockerfile|\.npmrc|\.gitignore|requirements[^/]*\.txt)$/i;
-  const CODE = /\.(js|mjs|cjs|jsx|ts|tsx|py|rb|go|php|java|kt|cs|rs|vue|svelte)$/i;
-  const MAX_FILES = 250, MAX_SIZE = 400000;
-
-  const AGENTS = [
-    { id: 'intake', unit: 'Recon', name: 'Intake', job: 'Pulls the repo and maps its file tree' },
-    { id: 'triage', unit: 'Recon', name: 'Triage', job: 'Selects files worth reading, skips vendor and binaries' },
-    { id: 'secrets', unit: 'Security', name: 'Secret Sniffer', job: 'API keys, tokens and private keys in code' },
-    { id: 'envleak', unit: 'Security', name: 'Exposure', job: '.env, key and credential files committed' },
-    { id: 'deps', unit: 'Security', name: 'Supply Chain', job: 'Packages checked against the OSV vulnerability database' },
-    { id: 'inject', unit: 'Security', name: 'Injection', job: 'eval, shell commands and SQL built from strings' },
-    { id: 'config', unit: 'Security', name: 'Config', job: 'TLS checks disabled, DEBUG on, CORS open' },
-    { id: 'structure', unit: 'Structure', name: 'Structure', job: 'Tests, CI, file size, duplication, layout' },
-    { id: 'slop', unit: 'Structure', name: 'Slop Detector', job: 'Placeholder code, pasted chatbot text, debug leftovers' },
-    { id: 'hygiene', unit: 'Structure', name: 'Hygiene', job: 'README, LICENSE, SECURITY.md, .gitignore, lockfiles' },
-    { id: 'history', unit: 'Structure', name: 'History', job: 'Commits that "removed" a secret that may still be in history' },
-    { id: 'verdict', unit: 'Command', name: 'Verdict', job: 'Scores the findings and makes the call' },
-  ];
-
-  const SECRET_RULES = [
-    ['AWS access key', /AKIA[0-9A-Z]{16}/g, 'high'],
-    ['GitHub token', /gh[pousr]_[A-Za-z0-9]{36,}/g, 'high'],
-    ['Stripe live key', /sk_live_[0-9a-zA-Z]{20,}/g, 'high'],
-    ['Anthropic API key', /sk-ant-[A-Za-z0-9_\-]{20,}/g, 'high'],
-    ['OpenAI API key', /sk-(?:proj-)?[A-Za-z0-9_\-]{32,}/g, 'high'],
-    ['Slack token', /xox[baprs]-[0-9A-Za-z-]{10,}/g, 'high'],
-    ['Google API key', /AIza[0-9A-Za-z_\-]{35}/g, 'medium'],
-    ['Private key', /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/g, 'high'],
-    ['Hardcoded secret', /(?:api[_-]?key|secret|passw(?:or)?d|auth[_-]?token|access[_-]?token)["']?\s*[:=]\s*["']([^"'\s]{12,})["']/gi, 'medium'],
-  ];
-  const PLACEHOLDER = /(your|example|xxx|changeme|placeholder|dummy|test|sample|<|\$\{|process\.env|os\.environ|getenv|redacted|\*\*\*)/i;
-
-  const INJECT_RULES = [
-    ['eval() call', /\beval\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx|py|php|rb)$/i],
-    ['new Function()', /new Function\s*\(/g, 'medium', /\.(js|mjs|cjs|jsx|ts|tsx)$/i],
-    ['Shell command built from a template string', /(?<![\w.])(?:exec|execSync|spawnSync)\s*\(\s*`[^`]*\$\{/g, 'high', /\.(js|mjs|cjs|ts)$/i, /child_process|from ["']execa|shelljs/],
-    ['subprocess with shell=True', /subprocess\.\w+\([^)]*shell\s*=\s*True/g, 'high', /\.py$/i],
-    ['os.system()', /\bos\.system\s*\(/g, 'medium', /\.py$/i],
-    ['exec()', /(^|[^.\w])exec\s*\(/g, 'medium', /\.py$/i],
-    ['pickle.load on untrusted data', /pickle\.loads?\s*\(/g, 'medium', /\.py$/i],
-    ['yaml.load without SafeLoader', /yaml\.load\s*\((?![^)]*Loader)/g, 'medium', /\.py$/i],
-    ['SQL built by string concatenation', /["'`]\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^"'`]*["'`]\s*\+\s*\w/gi, 'high', /\.(js|ts|py|php|java|rb|go|cs)$/i],
-    ['SQL built with an f-string', /f["'](?:SELECT|INSERT|UPDATE|DELETE)\b[^"']*\{/gi, 'high', /\.py$/i],
-    ['SQL built with a template literal', /`\s*(?:SELECT|INSERT|UPDATE|DELETE)\b[^`]*\$\{/gi, 'medium', /\.(js|mjs|ts)$/i],
-    ['SQL built from request input', /(?:query|execute)\s*\([^)]*(?:req\.(?:body|query|params)|\$_(?:GET|POST|REQUEST))/gi, 'high', /\.(js|ts|php)$/i],
-    ['innerHTML assignment (XSS risk)', /\.innerHTML\s*\+?=/g, 'low', /\.(js|mjs|jsx|ts|tsx|html)$/i],
-    ['dangerouslySetInnerHTML', /dangerouslySetInnerHTML/g, 'low', /\.(jsx|tsx|js)$/i],
-  ];
-  const CONFIG_RULES = [
-    ['TLS verification disabled', /verify\s*=\s*False/g, 'high'],
-    ['TLS verification disabled', /rejectUnauthorized\s*:\s*false/g, 'high'],
-    ['TLS verification disabled', /NODE_TLS_REJECT_UNAUTHORIZED["']?\s*[=:]\s*["']?0/g, 'high'],
-    ['DEBUG left on', /\bDEBUG\s*=\s*True\b/g, 'medium'],
-    ['CORS open to any origin', /Access-Control-Allow-Origin["']?\s*[:,]\s*["']\*["']/g, 'medium'],
-    ['CORS open to any origin', /origin\s*:\s*["']\*["']/g, 'low'],
-    ['Hardcoded JWT secret', /jwt\.sign\([^)]*,\s*["'][^"']{4,}["']/g, 'high'],
-  ];
-  const SLOP_RULES = [
-    ['Chatbot text pasted into code', /As an AI language model|Certainly! Here(?:'s| is)|I hope this helps|Here's the (?:updated|complete|full) code/gi, 'medium'],
-    ['Placeholder left where code should be', /(?:\/\/|#)\s*\.\.\.\s*(?:rest|existing|remaining|other)\b|(?:\/\/|#)\s*(?:TODO|FIXME):?\s*implement|throw new Error\(\s*["']Not implemented|raise NotImplementedError/gi, 'medium'],
-    ['Placeholder value shipped', /your[-_ ]?api[-_ ]?key[-_ ]?here|YOUR_API_KEY_HERE|lorem ipsum|INSERT_.*_HERE/gi, 'low'],
-  ];
-  const WEIGHT = { high: 18, medium: 6, low: 2 };
-
-  function parseRepo(input) {
-    const s = String(input || '').trim().replace(/\.git$/, '').replace(/\/+$/, '').replace(/\/tree\/.*$/, '');
-    const m = s.match(/(?:github\.com[/:])?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
-    if (!m) throw new Error('Enter a public repo as owner/repo or https://github.com/owner/repo');
-    return { owner: m[1], repo: m[2] };
-  }
-  const mask = (v) => (v.length <= 8 ? '••••' : v.slice(0, 4) + '••••' + v.slice(-2));
-  const lineOf = (text, idx) => text.slice(0, idx).split('\n').length;
-  const snip = (text, line, hide) => { let l = (text.split('\n')[line - 1] || '').trim(); if (hide) l = l.split(hide).join(mask(hide)); return l.length > 140 ? l.slice(0, 137) + '…' : l; };
-  const isExample = (p) => /(example|sample|template|fixture|mock|tests?\/|spec|docs?\/|\.md$)/i.test(p);
-  const isTest = (p) => /(^|\/)(tests?|__tests__|spec|e2e)\/|\.(test|spec)\.[jt]sx?$|_test\.(py|go)$|(^|\/)test_[^/]*\.py$/i.test(p);
-
-  async function pool(items, n, fn) {
-    const out = new Array(items.length); let i = 0;
-    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
-      while (i < items.length) { const k = i++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = null; } }
-    }));
-    return out;
-  }
-
-  // GitHub source: returns {label, branch, paths, pick(list)->files, commits(), fileUrl}
-  function githubSource(input, fetchFn) {
-    const { owner, repo } = parseRepo(input);
-    const getJSON = async (url) => {
-      const r = await fetchFn(url, { headers: { Accept: 'application/vnd.github+json' } });
-      if (r.status === 403 || r.status === 429) throw new Error('GitHub rate limit reached (60 requests an hour without sign-in). Try again later, or run the downloadable skill locally.');
-      if (r.status === 404) throw new Error('Repo not found or private. The web version reads public repos only; the skill can scan private ones locally.');
-      if (!r.ok) throw new Error('GitHub answered ' + r.status);
-      return r.json();
-    };
-    let branch;
-    const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
-    return {
-      label: `${owner}/${repo}`,
-      async load() {
-        const meta = await getJSON(`${GH}/repos/${owner}/${repo}`);
-        branch = meta.default_branch;
-        const tree = await getJSON(`${GH}/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
-        const blobs = (tree.tree || []).filter((t) => t.type === 'blob').map((b) => ({ path: b.path, size: b.size || 0 }));
-        return { branch, blobs, truncated: !!tree.truncated, license: !!meta.license };
-      },
-      async read(list) {
-        const texts = await pool(list, 8, async (b) => { const r = await fetchFn(`${RAW}/${owner}/${repo}/${encodeURIComponent(branch)}/${enc(b.path)}`); return r.ok ? r.text() : null; });
-        return list.map((b, i) => ({ path: b.path, text: texts[i] }));
-      },
-      async commits() {
-        try { const c = await getJSON(`${GH}/repos/${owner}/${repo}/commits?per_page=50`); return c.map((x) => ({ message: (x.commit && x.commit.message) || '', url: x.html_url })); } catch (e) { return []; }
-      },
-      fileUrl: (p, line) => `https://github.com/${owner}/${repo}/blob/${branch}/${enc(p)}${line ? '#L' + line : ''}`,
-    };
-  }
-
-  async function scan(input, opts = {}) {
-    const fetchFn = opts.fetch || (root.fetch && root.fetch.bind(root));
-    const src = opts.source || githubSource(input, fetchFn);
-    const on = opts.onEvent || (() => {});
-    const findings = [];
-    const add = (agent, f) => { const x = { agent, ...f }; findings.push(x); on({ type: 'finding', agent, finding: x }); };
-    const count = (id) => findings.filter((f) => f.agent === id).length;
-    const start = (id) => on({ type: 'start', agent: id });
-    const done = (id, note) => on({ type: 'done', agent: id, note, count: count(id) });
-    const t0 = Date.now();
-    const fileUrl = src.fileUrl;
-
-    start('intake');
-    const { branch, blobs, truncated, license } = await src.load();
-    const paths = new Set(blobs.map((b) => b.path));
-    done('intake', `${blobs.length} files${branch ? ' on ' + branch : ''}${truncated ? ' (tree truncated)' : ''}`);
-
-    start('triage');
-    const rank = (p) => (/\.env|config|settings|secret|key|auth|db|api|server|route|controller/i.test(p) ? 2 : 0) + (CODE.test(p) ? 1 : 0) + (/\.(md|txt)$/i.test(p) ? -2 : 0);
-    const readable = blobs.filter((b) => !SKIP_DIR.test(b.path) && !SKIP_EXT.test(b.path) && READ_EXT.test(b.path) && b.size < MAX_SIZE)
-      .sort((a, b) => rank(b.path) - rank(a.path)).slice(0, MAX_FILES);
-    const files = (await src.read(readable)).filter((f) => typeof f.text === 'string');
-    on({ type: 'files', paths: files.map((f) => f.path) });
-    done('triage', `read ${files.length} of ${blobs.length}`);
-
-    start('secrets');
-    for (const f of files) for (const [label, re, sev] of SECRET_RULES) {
-      re.lastIndex = 0; let m;
-      while ((m = re.exec(f.text))) {
-        if (label === 'Hardcoded secret' && PLACEHOLDER.test(m[0])) continue;
-        if (label === 'Private key' && isExample(f.path)) continue;
-        const line = lineOf(f.text, m.index);
-        add('secrets', { sev: isExample(f.path) && sev === 'high' ? 'medium' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), detail: label === 'Private key' ? 'private key block' : mask(m[1] || m[0]), snippet: label === 'Private key' ? '-----BEGIN PRIVATE KEY----- …' : snip(f.text, line, m[1] || m[0]) });
-        if (count('secrets') > 40) break;
-      }
-    }
-    done('secrets');
-
-    start('envleak');
-    for (const p of paths) {
-      if (SKIP_DIR.test(p)) continue;
-      const base = p.split('/').pop();
-      if (/^\.env(\..+)?$/.test(base) && !/\.(example|sample|template|dist|defaults)$/i.test(base)) add('envleak', { sev: 'high', title: '.env file committed', path: p, url: fileUrl(p) });
-      else if (/\.(pem|p12|pfx|key)$/i.test(base) && !isExample(p)) add('envleak', { sev: 'high', title: 'Key or certificate file committed', path: p, url: fileUrl(p) });
-      else if (/^(id_rsa|id_ed25519|id_ecdsa)$/.test(base)) add('envleak', { sev: 'high', title: 'SSH private key committed', path: p, url: fileUrl(p) });
-      else if (/^(credentials|service[-_]?account[^/]*)\.json$/i.test(base)) add('envleak', { sev: 'high', title: 'Credentials JSON committed', path: p, url: fileUrl(p) });
-    }
-    const npmrc = files.find((f) => /(^|\/)\.npmrc$/.test(f.path) && /_authToken\s*=\s*[^$\s]/.test(f.text));
-    if (npmrc) add('envleak', { sev: 'high', title: '.npmrc holds an auth token', path: npmrc.path, url: fileUrl(npmrc.path) });
-    done('envleak');
-
-    start('deps');
-    const queries = [];
-    for (const f of files) {
-      if (/(^|\/)package\.json$/.test(f.path)) {
-        try { const j = JSON.parse(f.text); for (const [name, v] of Object.entries({ ...(j.dependencies || {}), ...(j.devDependencies || {}) })) { const ver = String(v).replace(/^[\^~>=<\s]+/, '').split(' ')[0]; if (/^\d+\.\d+/.test(ver)) queries.push({ package: { name, ecosystem: 'npm' }, version: ver, _file: f.path }); } } catch (e) {}
-      }
-      if (/(^|\/)requirements[^/]*\.txt$/.test(f.path)) for (const ln of f.text.split('\n')) { const m = ln.trim().match(/^([A-Za-z0-9_.\-\[\]]+)==([0-9][^\s;#]*)/); if (m) queries.push({ package: { name: m[1].replace(/\[.*\]/, ''), ecosystem: 'PyPI' }, version: m[2], _file: f.path }); }
-    }
-    let depNote = queries.length ? `${queries.length} packages checked` : 'no package.json or pinned requirements';
-    if (queries.length && fetchFn) {
-      try {
-        const q = queries.slice(0, 300);
-        const r = await fetchFn('https://api.osv.dev/v1/querybatch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ queries: q.map(({ package: p, version }) => ({ package: p, version })) }) });
-        const j = await r.json();
-        (j.results || []).forEach((res, i) => { const v = res.vulns || []; if (v.length) add('deps', { sev: v.length >= 3 ? 'high' : 'medium', title: `${q[i].package.name}@${q[i].version}: ${v.length} known vulnerabilit${v.length > 1 ? 'ies' : 'y'}`, path: q[i]._file, url: `https://osv.dev/list?ecosystem=${q[i].package.ecosystem}&q=${encodeURIComponent(q[i].package.name)}`, detail: v.slice(0, 3).map((x) => x.id).join(', ') }); });
-      } catch (e) { depNote = 'OSV unreachable, packages not checked'; }
-    }
-    done('deps', depNote);
-
-    const runRules = (agent, rules, withExt) => {
-      for (const f of files) for (const rule of rules) {
-        const [label, re, sev, ext, needs] = rule;
-        if (withExt && !ext.test(f.path)) continue;
-        if (needs && !needs.test(f.text)) continue;
-        if (!withExt && agent === 'slop' && (isExample(f.path) || !CODE.test(f.path))) continue;
-        re.lastIndex = 0; let m, n = 0;
-        while ((m = re.exec(f.text)) && n++ < 5) { const line = lineOf(f.text, m.index); add(agent, { sev: isExample(f.path) ? 'low' : sev, title: label, path: f.path, line, url: fileUrl(f.path, line), snippet: snip(f.text, line) }); }
-      }
-    };
-    start('inject'); runRules('inject', INJECT_RULES, true); done('inject');
-    start('config'); runRules('config', CONFIG_RULES, false); done('config');
-
-    start('structure');
-    const code = files.filter((f) => CODE.test(f.path) && !isTest(f.path));
-    const allCode = [...paths].filter((p) => CODE.test(p) && !SKIP_DIR.test(p));
-    if (allCode.length >= 5 && ![...paths].some(isTest)) add('structure', { sev: 'medium', title: `No tests found for ${allCode.length} code files` });
-    if (allCode.length >= 5 && ![...paths].some((p) => /^\.github\/workflows\/|^\.gitlab-ci\.yml$|^\.circleci\//.test(p))) add('structure', { sev: 'low', title: 'No CI pipeline (nothing runs checks on each push)' });
-    let big = 0;
-    for (const f of code) { const n = f.text.split('\n').length; if (n > 800 && big++ < 5) add('structure', { sev: n > 2000 ? 'medium' : 'low', title: `${n.toLocaleString('en-US')}-line file`, path: f.path, url: fileUrl(f.path), detail: 'hard to review and test' }); }
-    const rootCode = allCode.filter((p) => !p.includes('/')).length;
-    if (rootCode > 20) add('structure', { sev: 'low', title: `${rootCode} code files dumped in the root folder` });
-    const seen = new Map(); let dup = 0;
-    for (const f of code) { if (f.text.length < 600) continue; const k = f.text.length + ':' + f.text.slice(0, 200) + f.text.slice(-200); if (seen.has(k) && dup++ < 5) add('structure', { sev: 'low', title: 'Duplicate file', path: f.path, url: fileUrl(f.path), detail: 'same as ' + seen.get(k) }); else seen.set(k, f.path); }
-    done('structure', `${allCode.length} code files`);
-
-    start('slop');
-    runRules('slop', SLOP_RULES, false);
-    const backups = [...paths].filter((p) => !SKIP_DIR.test(p) && !SKIP_EXT.test(p) && /(\s(copy|\(\d+\))|[_-](old|backup|bak|final|copy)|\.bak|\.orig)(\.[a-z0-9]+)?$/i.test(p));
-    backups.slice(0, 5).forEach((p) => add('slop', { sev: 'low', title: 'Backup or copy file committed', path: p, url: fileUrl(p) }));
-    let logs = 0, todos = 0;
-    for (const f of code) { logs += (f.text.match(/console\.log\(|^\s*print\(/gm) || []).length; todos += (f.text.match(/\b(TODO|FIXME|HACK|XXX)\b/g) || []).length; }
-    if (logs > 25) add('slop', { sev: 'low', title: `${logs} debug print statements left in code` });
-    if (todos > 25) add('slop', { sev: 'low', title: `${todos} TODO/FIXME markers` });
-    done('slop');
-
-    start('hygiene');
-    const top = [...paths].filter((p) => !p.includes('/') || p.startsWith('.github/')).map((p) => p.toLowerCase());
-    const has = (re) => top.some((p) => re.test(p));
-    if (!has(/^readme/)) add('hygiene', { sev: 'low', title: 'No README' });
-    if (!has(/^(license|licence|copying)/) && !license) add('hygiene', { sev: 'low', title: 'No LICENSE' });
-    if (!has(/(^|\/)security(\.md)?$/)) add('hygiene', { sev: 'low', title: 'No SECURITY.md (no way to report a vulnerability)' });
-    const gi = files.find((f) => f.path === '.gitignore');
-    if (!paths.has('.gitignore')) add('hygiene', { sev: 'low', title: 'No .gitignore' });
-    else if (gi && !/\.env/.test(gi.text)) add('hygiene', { sev: 'low', title: '.gitignore does not exclude .env files', path: '.gitignore', url: fileUrl('.gitignore') });
-    for (const p of [...paths].filter((x) => /(^|\/)package\.json$/.test(x) && !SKIP_DIR.test(x))) {
-      const d = p.replace(/package\.json$/, '');
-      if (!['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock'].some((l) => paths.has(d + l))) add('hygiene', { sev: 'low', title: 'No lockfile, so dependency versions can drift', path: p, url: fileUrl(p) });
-    }
-    done('hygiene');
-
-    start('history');
-    const commits = await src.commits();
-    for (const c of commits) {
-      const msg = c.message.split('\n')[0];
-      if (/\b(remove|delete|revoke|rotate|hide|oops)\b.*\b(key|secret|token|password|credential|\.env)s?\b/i.test(msg)) add('history', { sev: 'medium', title: 'Secret "removed" in a commit, so it is likely still in git history', url: c.url, detail: msg.slice(0, 90) });
-    }
-    done('history', commits.length ? `${commits.length} recent commits read` : 'commit history unavailable');
-
-    start('verdict');
-    const counts = { high: 0, medium: 0, low: 0 }; const by = { Security: 0, Structure: 0 };
-    const unitOf = Object.fromEntries(AGENTS.map((a) => [a.id, a.unit]));
-    for (const f of findings) { counts[f.sev]++; if (by[unitOf[f.agent]] !== undefined) by[unitOf[f.agent]]++; }
-    let score = 100 - (Math.min(counts.high * WEIGHT.high, 72) + Math.min(counts.medium * WEIGHT.medium, 36) + Math.min(counts.low * WEIGHT.low, 16));
-    score = Math.max(0, Math.round(score));
-    const verdict = counts.high ? 'SLOP' : score >= 80 ? 'SHIP' : score >= 55 ? 'DRY DOCK' : 'SLOP';
-    const line = {
-      SHIP: 'No high-risk findings. Clear to ship.',
-      'DRY DOCK': 'No critical exposure, but fixable issues. Address them before the next release.',
-      SLOP: counts.high ? 'High-risk findings. Fix them, and rotate any exposed credential before shipping.' : 'Too many warnings to clear. Clean up before shipping.',
-    }[verdict];
-    done('verdict', `${verdict} · ${score}/100`);
-    const result = { label: src.label, branch, filesTotal: blobs.length, filesRead: files.length, findings, counts, byUnit: by, score, verdict, line, ms: Date.now() - t0 };
-    on({ type: 'result', result });
-    return result;
-  }
-
-  const api = { AGENTS, scan, parseRepo, mask, githubSource, READ_EXT, SKIP_DIR, SKIP_EXT };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SlopOrShip = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this);
-</script>
+<script src="skill/slop-or-ship/scripts/core.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const A=SlopOrShip.AGENTS, W={high:18,medium:6,low:2};
+const A=SlopOrShip.AGENTS, BOX=A.filter(a=>!a.step), W={high:18,medium:6,low:2};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let load=0, timer, feedQ=[], feedT;
 
 function drawBoxes(){
   const cols=['#3d5566','#4b5f6d','#56656f','#34495a','#5f6a72','#45525b'];
   let h='';
-  A.forEach((a,i)=>{const c=i%4,r=Math.floor(i/4);const x=62+c*57,y=132-r*19;
+  BOX.forEach((a,i)=>{const c=i%4,r=Math.floor(i/4);const x=62+c*57,y=132-r*19;
     h+=`<rect class="box" id="b-${a.id}" x="${x}" y="${y}" width="54" height="17" fill="${cols[i%cols.length]}" stroke="#0e161c" stroke-width="1.2"><title>${a.name}</title></rect>`;
     for(let k=1;k<6;k++)h+=`<line x1="${x+k*9}" y1="${y+2}" x2="${x+k*9}" y2="${y+15}" stroke="#0e161c" stroke-opacity=".35"/>`;});
   $('#boxes').innerHTML=h;
@@ -480,7 +212,7 @@ function setLoad(l){
 }
 function reset(){
   drawBoxes();drawAgents();$('#ship').className.baseVal='';$('#ship').setAttribute('class','');$('#ship').style.transform='';
-  $('#scene').classList.remove('sunk');setLoad(0);$('#stag').textContent='INSPECTION UNDER WAY';
+  $('#scene').classList.remove('sunk','fogged');setLoad(0);$('#stag').textContent='INSPECTION UNDER WAY';
   $('#feed').innerHTML='';feedQ=[];$('#fcount').textContent='';
 }
 function feed(html,cls){feedQ.push([html,cls]);if(!feedT)pump()}
@@ -502,7 +234,7 @@ async function run(repo){
   let pts=0,n=0;
   try{
     const {owner,repo:r}=SlopOrShip.parseRepo(repo);
-    try{history.replaceState(null,'','?repo='+encodeURIComponent(owner+'/'+r))}catch(e){}
+    try{history.replaceState(null,'','?repo='+encodeURIComponent(owner+'/'+r))}catch(e){/* address bar can't change on file:// pages */}
     feed(`Boarding <b>${esc(owner+'/'+r)}</b>`,'');
     const res=await SlopOrShip.scan(repo,{onEvent:ev=>{
       if(ev.type==='files')ev.paths.slice(0,120).forEach(p=>feed(esc(p),'rd'));
@@ -511,8 +243,8 @@ async function run(repo){
       const el=$('#a-'+ev.agent),bx=$('#b-'+ev.agent);
       if(ev.type==='start'){if(el)el.className='ag run';if(bx)bx.setAttribute('class','box run')}
       if(ev.type==='done'){
-        const bad=ev.count||(ev.agent==='verdict'&&!/^SHIP/.test(ev.note||''));
-        if(el){el.className='ag '+(bad?'hit':'ok');el.querySelector('.c').textContent=ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
+        const step=A.find(a=>a.id===ev.agent)?.step,bad=ev.count||(ev.agent==='verdict'&&!/^SHIP/.test(ev.note||''));
+        if(el){el.className='ag '+(bad?'hit':'ok');el.querySelector('.c').textContent=step?'':ev.count||'—';if(ev.note)el.querySelector('.n').textContent=ev.note}
         if(bx)bx.setAttribute('class','box '+(bad?'hit':'ok'));
       }
     }});
@@ -528,15 +260,17 @@ function finish(r){
   const cls=r.verdict.split(' ')[0];const ship=$('#ship');ship.style.transform='';ship.setAttribute('class',cls);
   if(cls==='SLOP'){setLoad(1);$('#stag').textContent='SLOP · OVERFLOWED AND SANK';setTimeout(()=>$('#scene').classList.add('sunk'),2600)}
   else if(cls==='DRY'){$('#stag').textContent='DRY DOCK · LISTING, REPAIRS NEEDED'}
+  else if(cls==='UNCHARTED'){$('#scene').classList.add('fogged');$('#stag').textContent="UNCHARTED · CAN'T SEE ENOUGH TO CALL IT"}
   else{setLoad(Math.min(load,.12));$('#stag').textContent='SHIP · CLEARED TO SAIL'}
-  feed(`<b>VERDICT</b> ${esc(r.verdict)} · ${r.score}/100`,'hit '+(cls==='SHIP'?'low':cls==='DRY'?'medium':'high'));
+  feed(`<b>VERDICT</b> ${esc(r.verdict)} · ${r.score}/100`,'hit '+(cls==='SHIP'?'low':cls==='SLOP'?'high':'medium'));
   const ord={high:0,medium:1,low:2},list=[...r.findings].sort((a,b)=>ord[a.sev]-ord[b.sev]);
-  $('#vmeta').textContent=`${(r.ms/1000).toFixed(1)}s · ${r.filesRead} FILES READ`;
+  $('#vmeta').textContent=`${(r.ms/1000).toFixed(1)}s · READ ${r.coverage.pct}% OF CODE`;
   let h=`<div class="v ${cls}">${r.verdict}</div>
   <div class="vm">${esc(r.label)} · ${r.counts.high} high · ${r.counts.medium} medium · ${r.counts.low} low</div>
-  <p class="vl">${esc(r.line)}</p>
+  <p class="vl">${esc(r.line)}</p>${r.gaps.length?`<ul class="gaps">${r.gaps.map(g=>`<li>${esc(g)}</li>`).join('')}</ul>`:''}
   <div class="meter" aria-label="Score ${r.score} out of 100"><i id="mt"></i></div>
-  <div class="split"><div><strong>${r.score}/100</strong>score</div><div><strong>${r.byUnit.Security} · ${r.byUnit.Structure}</strong>security · structure findings</div></div>`;
+  <div class="split"><div><strong>${r.score}/100</strong>score</div><div><strong>${r.byUnit.Security} · ${r.byUnit.Slop}</strong>security · slop findings</div></div>`;
+  h+=`<p class="rule">These are rule matches, not an AI opinion. <a href="#agent">Have an agent investigate them</a>.</p>`;
   if(!list.length)h+='<p class="idle">No findings.</p>';
   for(const f of list.slice(0,60)){
     const where=f.path?esc(f.path)+(f.line?':'+f.line:''):'';
@@ -546,7 +280,7 @@ function finish(r){
   if(list.length>60)h+=`<p class="idle">+ ${list.length-60} more. Run the skill with --json for the full list.</p>`;
   h+=`<div class="acts"><button id="cp">Copy result</button><a class="btn ghost" href="https://the-no-brainer.com">Get help fixing it</a></div>`;
   $('#as').innerHTML=h;requestAnimationFrame(()=>$('#mt').style.width=r.score+'%');
-  $('#cp').onclick=()=>{const t=`Slop or Ship: ${r.label} came back ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>{})};
+  $('#cp').onclick=()=>{const t=`Slop or Ship: ${r.label} came back ${r.verdict} (${r.score}/100, ${r.counts.high} high, ${r.counts.medium} medium). Check yours: ${location.origin}${location.pathname}`;navigator.clipboard?.writeText(t).then(()=>$('#cp').textContent='Copied').catch(()=>$('#cp').textContent='Copy blocked by browser')};
 }
 const pre=new URLSearchParams(location.search).get('repo');if(pre){$('#q').value=pre;run(pre)}
 }

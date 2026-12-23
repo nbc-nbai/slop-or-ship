@@ -1,0 +1,12 @@
+{
+  "name": "slop-or-ship",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Repo checker: 12 rule-based scanners, plus an agentic AI review as a Claude skill",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "cd skill && zip -FS -qrX ../slop-or-ship-skill.zip slop-or-ship -x '*.DS_Store'",
+    "test": "node --test tests/*.test.mjs",
+    "scan": "node skill/slop-or-ship/scripts/slop-or-ship.mjs"
+  }
+}
